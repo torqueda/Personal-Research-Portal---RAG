@@ -21,6 +21,8 @@ The portal reads/writes local files:
 - writes: `logs/query.jsonl`, `logs/eval_summary.csv` (and related logs)
 - optional exports: `outputs/` (if you choose “Write …” in the UI)
 
+All of these files are generated locally and ignored by git.
+
 ---
 
 ## Quickstart (fastest way to launch the UI)
@@ -37,11 +39,13 @@ make setup
 ollama pull llama3.2
 ```
 
-3) Build the local corpus index (required before asking questions in the UI):
+3) Download the corpus PDFs and build the local index (required before asking questions in the UI):
 
 ```bash
-make ingest chunk index
+make fetch ingest chunk index
 ```
+
+The PDFs are not committed: `make fetch` downloads them from arXiv and the publisher and checks each file's sha256 against `data/manifest/corpus.lock.csv`.
 
 4) Launch the portal
 
@@ -82,24 +86,31 @@ All runs are logged to `logs/` (queries, retrieved chunks, prompt IDs, outputs, 
 
 ## Repository structure
 
-* `data/raw/` — raw PDF sources (the corpus)
-* `data/processed/` — cleaned extracted text per source
+Tracked in git:
+
 * `data/manifest/`
-  * `Corpus.csv` — initial corpus listing
-  * `manifest.enriched.csv` — enriched manifest used by the pipeline
-  * `manifest.enriched.jsonl` — JSONL manifest (if present)
-* `data/chunks/chunks.jsonl` — chunked corpus output
-* `data/index/` — FAISS index + metadata
-  * `faiss.index`
-  * `chunks_meta.jsonl`
-  * `index_config.json`
+  * `Corpus.csv` — corpus listing (bibliographic metadata and relevance notes)
+  * `corpus.lock.csv` — download URL, size, sha256, and license for each PDF
 * `data/eval/queries.jsonl` — evaluation query set (>=20 queries)
-* `logs/` — machine-readable logs (ingest/chunk/index/query/eval)
+* `results/baseline_course/` — frozen course-baseline runs, configuration, and environment
+* `scripts/fetch_corpus.py` — downloads and verifies the corpus PDFs
 * `src/` — pipeline code
-  * `ingest.py`, `chunk.py`, `index.py`, `retrieve.py`, `query.py`, `eval.py` - core pipelina
+  * `ingest.py`, `chunk.py`, `index.py`, `retrieve.py`, `query.py`, `eval.py` - core pipeline
   * `generators/ollama_local.py` — local generation wrapper
   * `app/Home.py`, `app/pages/*.py` - UI
   * `artifacts/evidence_table.py` - artifacts
+
+Generated locally and ignored by git:
+
+* `data/raw/` — corpus PDFs (`make fetch`)
+* `data/processed/` — cleaned extracted text per source (`make ingest`)
+* `data/manifest/manifest.enriched.csv` / `.jsonl` — manifest plus file paths, hashes, and page counts (`make ingest`)
+* `data/chunks/chunks.jsonl` — chunked corpus (`make chunk`)
+* `data/index/` — FAISS index + metadata: `faiss.index`, `chunks_meta.jsonl`, `index_config.json` (`make index`)
+* `logs/` — machine-readable logs (ingest/chunk/index/query/eval)
+* `outputs/` — exports written from the UI
+
+The PDFs and the text extracted from them are not committed because several licenses do not allow redistribution (five sources use arXiv's non-exclusive license). Each source's license is listed in `corpus.lock.csv`.
 
 ---
 
@@ -116,11 +127,10 @@ All runs are logged to `logs/` (queries, retrieved chunks, prompt IDs, outputs, 
 
 Before running anything, confirm:
 
-* The corpus PDFs exist under `data/raw/` (this repository expects local artifacts, not live links).
 * `requirements.txt` exists (dependencies are pinned).
-* `Makefile` exists and includes: `setup`, `ingest`, `chunk`, `index`, `query`, `eval`.
+* `Makefile` exists and includes: `setup`, `fetch`, `ingest`, `chunk`, `index`, `query`, `eval`.
 
-If `data/raw/` is empty, the ingest step will not produce a meaningful corpus.
+A fresh clone has no PDFs, extracted text, chunks, or index. Run `make fetch` before `make ingest`; if `data/raw/` is empty, the ingest step will not produce a meaningful corpus.
 
 ---
 
@@ -172,7 +182,19 @@ If you want to use a different Ollama model, you can override it at runtime (see
 
 Run the pipeline steps in order.
 
-### A) Ingest (PDF → cleaned text + enriched manifest)
+### A) Fetch the corpus (download PDFs + verify sha256)
+
+```bash
+make fetch
+```
+
+Outputs:
+
+* `data/raw/*.pdf`, each checked against its sha256 in `data/manifest/corpus.lock.csv`
+
+Files that are already present and match are skipped, so re-running is cheap. To check local copies without downloading anything, run `.venv/bin/python scripts/fetch_corpus.py --verify-only`.
+
+### B) Ingest (PDF → cleaned text + enriched manifest)
 
 ```bash
 make ingest
@@ -184,7 +206,7 @@ Outputs:
 * `data/manifest/manifest.enriched.csv`
 * `logs/ingest.jsonl`
 
-### B) Chunk (section-aware heuristic + overlap)
+### C) Chunk (section-aware heuristic + overlap)
 
 ```bash
 make chunk
@@ -200,7 +222,7 @@ Chunking parameters are defined in `Makefile`:
 * `chunk_size_chars = 3200`
 * `overlap_chars = 400`
 
-### C) Index (embeddings + FAISS)
+### D) Index (embeddings + FAISS)
 
 ```bash
 make index
@@ -247,7 +269,7 @@ make query Q="..." OLLAMA_MODEL=llama3.2
 
 ## 5) Run logs and traceability (what to submit)
 
-This repository produces two different categories of logs:
+This repository produces two different categories of logs. Both live in `logs/`, which is local and ignored by git; the frozen course-baseline runs are in `results/baseline_course/`.
 
 ### A) Run log (required deliverable: “>= 20 queries with retrieved chunks and outputs”)
 
@@ -357,6 +379,7 @@ Common commands:
 
 ```bash
 make setup           # create .venv and install deps
+make fetch           # download corpus PDFs + verify sha256
 make ingest          # parse PDFs -> cleaned text + enriched manifest
 make chunk           # chunk cleaned texts -> chunks.jsonl
 make index           # embed + build FAISS index
@@ -380,10 +403,10 @@ ollama run llama3.2
 
 ### Fresh corpus / changed PDFs
 
-If you add/remove PDFs in data/raw/, rerun:
+To add or replace a PDF, add its row to `data/manifest/Corpus.csv` and `data/manifest/corpus.lock.csv` (file path, `shasum -a 256` of the file, download URL, license), then rerun:
 
 ```bash
-make ingest chunk index
+make fetch ingest chunk index
 ```
 
 ### Hugging Face warning (unauthenticated)
@@ -400,5 +423,7 @@ You may see warnings about unauthenticated Hugging Face requests when sentence-t
 ## Reproducibility
 
 * Python dependencies are pinned in `requirements.txt`.
-* One-command run paths exist via `make ingest`, `make chunk`, `make index`, `make query`, `make eval`.
+* Corpus PDFs are downloaded by `make fetch` and verified against the sha256 hashes in `data/manifest/corpus.lock.csv`.
+* One-command run paths exist via `make fetch`, `make ingest`, `make chunk`, `make index`, `make query`, `make eval`.
 * Logs are machine-readable and stored in `logs/`.
+* The course baseline (tag `v1.0-course`) is frozen in `results/baseline_course/`: per-question traces, metrics, the configuration, model digests, and the package list.

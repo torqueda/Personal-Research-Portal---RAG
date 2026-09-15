@@ -1,0 +1,55 @@
+{
+  "recorded_on": "2026-09-14",
+  "applies_to": "Phase 3 course runs of 2026-03-02 (final_commit_run/ and report_run/)",
+  "method": "Recorded after the fact on the machine that produced the runs. 'verified' means file dates or a registry check confirm the value predates the runs; 'inferred' means it could not be checked directly.",
+  "generator": {
+    "provider": "ollama",
+    "model_tag": "llama3.2:latest",
+    "ollama_list_id": "a80c4f17acd5",
+    "manifest_digest": "sha256:a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+    "layers": {
+      "model": {"digest": "sha256:dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff", "bytes": 2019377376},
+      "template": {"digest": "sha256:966de95ca8a62200913e3f8bfbf84c8494536f1b94b49166851e76644e966396", "bytes": 1429},
+      "params": {"digest": "sha256:56bb8bd477a519ffa694fc449c2413c6f0e1d3b1c88fa7e3c9d88d3ae49d4dcb", "bytes": 96}
+    },
+    "status": "verified: all blobs were downloaded on 2026-02-15, and registry.ollama.ai still served the same manifest for llama3.2:latest on 2026-09-14",
+    "ollama_version_at_run_time": {
+      "value": "0.17.5",
+      "status": "inferred: app logs from 2026-03-04 show an update from 0.17.5 to 0.17.6; older logs were rotated"
+    },
+    "ollama_version_at_recording": "0.31.1 (Homebrew, installed 2026-07-05)"
+  },
+  "embedding_model": {
+    "name": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "c9745ed1d9f207416be6d2e6f8de32d1f16199bf",
+    "dimension": 384,
+    "status": "verified: the only cached snapshot, downloaded on 2026-02-15",
+    "hub_check_2026_09_14": "Hub main now points to 1110a243fdf4706b3f48f1d95db1a4f5529b4d41 (2026-06-01), but only README.md changed; weights, tokenizer, and configs are identical to this revision"
+  },
+  "python": {
+    "version": "3.12.12",
+    "packages_file": "pip-freeze.txt",
+    "status": "verified: no package in .venv was installed or updated after 2026-03-01 20:23, before the runs"
+  },
+  "key_packages": {
+    "faiss-cpu": "1.13.2",
+    "numpy": "2.0.2",
+    "pandas": "2.2.2",
+    "PyMuPDF": "1.24.7",
+    "rank-bm25": "0.2.2",
+    "reportlab": "4.4.10",
+    "requests": "2.32.3",
+    "sentence-transformers": "5.2.2",
+    "streamlit": "1.54.0",
+    "tokenizers": "0.22.2",
+    "torch": "2.10.0",
+    "transformers": "5.1.0"
+  },
+  "hardware": {
+    "cpu": "Apple M1",
+    "arch": "arm64",
+    "os_at_recording": "macOS 26.6.2 (25G83)",
+    "os_at_run_time": "not recorded"
+  },
+  "caveat": "Identical weights do not guarantee identical generations: the Ollama runtime has changed since the runs (0.17.x to 0.31.1), and generation used temperature 0.2 with no seed."
+}

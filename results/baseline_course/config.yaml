@@ -1,0 +1,59 @@
+# Course baseline configuration, transcribed from the code in "Final Commit" (tag v1.0-course).
+# Descriptive only: no code reads this file yet. The benchmark harness will use the same fields.
+
+corpus:
+  version: course-v1
+  documents: 16
+  sources: data/manifest/Corpus.csv
+  lock: data/manifest/corpus.lock.csv     # download URL, sha256 and license per PDF
+  s016_note: the course runs used the 2026-01-15 printing of S016; make fetch now gets the publisher's 2026-01-20 reprint (see README.md)
+
+ingest:                                   # src/ingest.py
+  extractor: PyMuPDF 1.24.7, page.get_text("text")
+  cleaning: join hyphenated line breaks; collapse 3+ newlines and runs of spaces/tabs; strip trailing spaces
+
+chunking:                                 # src/chunk.py, Makefile
+  strategy: section-aware (heading heuristics), sliding window within each section
+  chunk_size_chars: 3200
+  overlap_chars: 400
+  min_chunk_chars: 300
+  skip_section_prefixes: [references, bibliography, appendix, acknowledgements, acknowledgments, supplementary]
+  chunks: 435
+
+embedding:                                # src/index.py
+  model: sentence-transformers/all-MiniLM-L6-v2
+  revision: c9745ed1d9f207416be6d2e6f8de32d1f16199bf   # not pinned in code; see environment.json
+  dimension: 384
+  index: FAISS IndexFlatIP over L2-normalized vectors (cosine similarity)
+
+retrieval:                                # src/retrieve.py defaults, as called by src/query.py
+  k: per question in data/eval/queries.jsonl (direct 5, synthesis 7, edge 5-7)
+  candidate_k: 40
+  score_filter: keep candidates scoring >= max(0.90 * top, top - 0.05); if fewer than k survive, keep the top max(k, 10)
+  lexical_boost: 0.15                     # adds 0.15 * (share of question tokens found in the chunk), then re-sorts
+  reranker: none
+
+prompt:                                   # src/query.py
+  prompt_id: query_v1_3f494e9d
+  drop_sections_before_prompt: [references, introduction, related work, bibliography, acknowledgements, acknowledgments, appendix, supplementary material, supplementary materials]
+  drop_sections_fallback: keep all retrieved chunks if every one would be dropped
+  max_evidence_chars: 1400                # each chunk is cut to its first 1,400 characters
+
+generation:                               # src/query.py, src/generators/ollama_local.py
+  provider: ollama
+  model: llama3.2:latest                  # digest in environment.json
+  num_ctx: 4096
+  temperature: 0.2
+  seed: null
+  timeout_s: 180
+  strict_retry:
+    when: the answer did not abstain and has an invalid citation or no valid citation
+    prompt: base prompt plus strict citation rules
+    temperature: 0.0
+  trust_gate: answer "Not found in the corpus." if any line abstains, any citation is invalid, or no citation is valid
+  references: appended from data/manifest/manifest.enriched.csv, not generated
+
+evaluation:                               # src/eval.py
+  questions: data/eval/queries.jsonl (20; 10 direct, 5 synthesis, 5 edge)
+  metrics: [num_citations, num_invalid_citations, citation_precision, citation_coverage_proxy]
+  scored_text: final answer, including the appended References block

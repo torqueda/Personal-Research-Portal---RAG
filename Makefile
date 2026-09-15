@@ -8,6 +8,7 @@ OLLAMA_MODEL ?= llama3.2
 
 MANIFEST := data/manifest/Corpus.csv
 MANIFEST_ENRICHED := data/manifest/manifest.enriched.csv
+CORPUS_LOCK := data/manifest/corpus.lock.csv
 
 EVAL_QUERIES := data/eval/queries.jsonl
 
@@ -26,11 +27,12 @@ endif
 
 K ?= 5
 
-.PHONY: help venv setup ingest clean
+.PHONY: help venv setup fetch ingest clean
 
 help:
 	@echo "make venv    - create virtual environment"
 	@echo "make setup   - install pinned dependencies"
+	@echo "make fetch   - download corpus PDFs and verify their sha256"
 	@echo "make ingest  - parse PDFs -> cleaned text + updated manifest"
 	@echo "make clean   - remove generated artifacts"
 
@@ -40,6 +42,9 @@ venv:
 
 setup: venv
 	$(PIP) install -r requirements.txt
+
+fetch:
+	$(PY) scripts/fetch_corpus.py --lock $(CORPUS_LOCK)
 
 ingest:
 	$(PY) -m src.ingest --manifest $(MANIFEST) --raw_dir $(RAW_DIR) --out_dir $(PROCESSED_DIR) --log_dir $(LOG_DIR)

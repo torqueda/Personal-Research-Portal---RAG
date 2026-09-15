@@ -1,0 +1,69 @@
+{
+  "run": "report_run",
+  "is_baseline": false,
+  "logged_utc": [
+    "2026-03-02T04:38:30.516061+00:00",
+    "2026-03-02T04:53:58.626206+00:00"
+  ],
+  "committed_in": "Phase 3 2nd commit (2026-03-02 00:14 EST, pre-rewrite SHA 360d1fe)",
+  "generator": {
+    "model": "llama3.2",
+    "prompt_id": "query_v1_3f494e9d",
+    "num_ctx": 4096,
+    "temperature": 0.2
+  },
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "questions": "data/eval/queries.jsonl (10 direct, 5 synthesis, 5 edge)",
+  "overall": {
+    "n": 20,
+    "mean_k": 5.7,
+    "invalid_citations_total": 0,
+    "citation_precision_mean": 1.0,
+    "citation_coverage_proxy_mean": 0.24,
+    "citation_coverage_proxy_median": 0.1833,
+    "citations_per_answer_mean": 2.25,
+    "citations_per_answer_median": 2.0,
+    "abstentions": 3,
+    "abstained_ids": [
+      "D05",
+      "D07",
+      "E04"
+    ],
+    "strict_retries": 3,
+    "chunks_retrieved": 114,
+    "chunks_shown_to_model": 114,
+    "chunks_dropped_before_prompt": 0,
+    "shown_chunks_trimmed_at_1400_chars": 82
+  },
+  "by_type": {
+    "direct": {
+      "n": 10,
+      "mean_k": 5,
+      "citation_coverage_proxy_mean": 0.2598,
+      "citations_per_answer_mean": 2.3,
+      "abstentions": 2,
+      "abstained_ids": [
+        "D05",
+        "D07"
+      ]
+    },
+    "synthesis": {
+      "n": 5,
+      "mean_k": 7,
+      "citation_coverage_proxy_mean": 0.1955,
+      "citations_per_answer_mean": 2,
+      "abstentions": 0,
+      "abstained_ids": []
+    },
+    "edge": {
+      "n": 5,
+      "mean_k": 5.8,
+      "citation_coverage_proxy_mean": 0.2449,
+      "citations_per_answer_mean": 2.4,
+      "abstentions": 1,
+      "abstained_ids": [
+        "E04"
+      ]
+    }
+  }
+}

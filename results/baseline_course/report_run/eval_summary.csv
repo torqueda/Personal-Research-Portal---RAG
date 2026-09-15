@@ -1,0 +1,21 @@
+id,type,k,question,exit_code,num_citations,num_invalid_citations,citation_precision,citation_coverage_proxy
+D01,direct,5,"What is OptiGuide, and what problem does it address in supply chain optimization?",0,2,0,1.0,0.1
+D02,direct,5,"In OptiGuide, how are what-if questions answered (mechanism and workflow), and what privacy/trust concern does the design explicitly try to avoid?",0,4,0,1.0,0.5714285714285714
+D03,direct,5,"In Hybrid LLM/Rule-based Approaches to Business Intelligence, what is the proposed hybrid architecture (components and division of labor between LLM and rules)?",0,2,0,1.0,0.5714285714285714
+D04,direct,5,"In Harnessing Business and Media Insights with Large Language Models, what is the system trying to produce (outputs), and what are its main pipeline stages?",0,3,0,1.0,0.3333333333333333
+D05,direct,5,"In AI Agents-as-Judge: Automated Assessment of Accuracy, what does “agents-as-judge” mean, and what aspects of accuracy are evaluated?",0,0,0,1.0,0.0
+D06,direct,5,"In Enhancing Business Analytics through Hybrid Summarization, what is hybrid extractive-abstractive summarization, and what benefit does it claim over purely extractive or purely abstractive approaches?",0,4,0,1.0,0.5555555555555556
+D07,direct,5,"In Can LLMs Clean Up Your Mess?, what are the main categories of data-prep/data-cleaning tasks LLMs are applied to, and what limitations or risks are emphasized?",0,0,0,1.0,0.0
+D08,direct,5,"In Harnessing Large Language Models for Precision Data Analytics, what is the role of retrieval (RAG) vs structured querying, and what failure modes are discussed?",0,3,0,1.0,0.2
+D09,direct,5,"In CARE-RFT, what is confidence-anchored reinforcement fine-tuning, and what reliability failure is it intended to reduce?",0,2,0,1.0,0.16666666666666666
+D10,direct,5,"In From Sycophancy to Sensemaking: Premise Governance, what is premise governance, and what failure behavior is it designed to mitigate?",0,3,0,1.0,0.1
+S01,synthesis,7,"Compare CARE-RFT vs Premise Governance on how each reduces unreliable behavior (mechanism), and what tradeoffs/limitations each paper admits.",0,1,0,1.0,0.125
+S02,synthesis,7,Compare Hallucination is a Consequence of Space-Optimization vs HalluClean on (i) why hallucinations happen and (ii) what mitigations they recommend; where do they agree and disagree?,0,2,0,1.0,0.2222222222222222
+S03,synthesis,7,Compare Hybrid LLM/Rule-based BI vs Intelligent Identification and Decision Support (knowledge-graph + LLM) on evidence traceability: how does each system represent/return evidence for decision support?,0,2,0,1.0,0.1
+S04,synthesis,7,Compare LLMs as High-Dimensional Nonlinear Autoregressive vs Prototype Transformer on how they conceptualize language models and what implications they draw for reliability or generalization.,0,3,0,1.0,0.36363636363636365
+S05,synthesis,7,Compare AI Agents-as-Judge with any other evaluation/assessment discussion in the corpus: what cautions are raised about automated judging and what mitigations are proposed?,0,2,0,1.0,0.16666666666666666
+E01,edge,5,"Does the corpus contain evidence that OptiGuide improves a business metric by “20%” (or any specific percentage improvement)? If yes, quote the metric and the context; if not, say “Not found in the corpus.”",0,4,0,1.0,0.36363636363636365
+E02,edge,7,"Does the corpus contain evidence that larger language models always hallucinate less than smaller ones? If the corpus contradicts this, surface the conflict explicitly with citations.",0,5,0,1.0,0.4166666666666667
+E03,edge,5,"In CARE-RFT, what exactly does “confidence” refer to (probability, calibration metric, external judge score, etc.)? If the paper is ambiguous, state that ambiguity explicitly.",0,1,0,1.0,0.1111111111111111
+E04,edge,7,"Does the corpus contain evidence that rule-based constraints always improve reliability in analytics decision-support settings? If evidence is mixed, summarize both sides and label it as mixed/conflicting.",0,0,0,1.0,0.0
+E05,edge,5,Does the corpus contain evidence for the claim: “RAG eliminates hallucinations in decision intelligence workflows”?,0,2,0,1.0,0.3333333333333333
