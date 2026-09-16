@@ -5,7 +5,7 @@ corpus:
   version: course-v1
   documents: 16
   sources: data/manifest/Corpus.csv
-  lock: data/manifest/corpus.lock.csv     # download URL, sha256 and license per PDF
+  lock: data/manifest/corpus.lock.csv     # download URL and sha256 per PDF (licenses moved to Corpus.csv in corpus v2)
   s016_note: the course runs used the 2026-01-15 printing of S016; make fetch now gets the publisher's 2026-01-20 reprint (see README.md)
 
 ingest:                                   # src/ingest.py

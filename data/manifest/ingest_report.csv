@@ -1,0 +1,65 @@
+source_id,role,corpus_version,pages,chars,chars_per_page,near_empty_pages,tables,tables_per_page,glyph_errors,headings,canonical_sections,junk_heading_share,chunks,flags,verdict
+S001,core,v1,30,67110,2237,2,18,0.6,0,50,Abstract;Acknowledgements;Introduction;References,0.0,22,table_heavy,ok
+S002,core,v1,28,56717,2026,0,4,0.14,0,20,Abstract;Conclusion;References,0.0,29,,ok
+S003,core,v1,21,78608,3743,0,1,0.05,0,4,Abstract;Conclusion;Introduction;References,0.0,23,,ok
+S004,core,v1,17,33541,1973,0,5,0.29,0,4,Conclusion;Introduction;Limitations;References,0.0,13,,ok
+S005,core,v1,12,35188,2932,0,0,0.0,0,7,Introduction;Methods;References;Related Work;Results,0.0,12,,ok
+S006,core,v1,10,33048,3305,0,5,0.5,0,14,Abstract;Conclusion;Experiments;Future Work;Limitations;Methods;References;Results,0.0,14,table_heavy,ok
+S007,core,v1,20,136699,6835,0,9,0.45,0,37,Methods;References,0.35,51,section_detection,review
+S008,core,v1,11,23977,2180,0,3,0.27,0,9,Abstract;Conclusion;Introduction;References;Results,0.0,10,,ok
+S009,core,v1,19,58281,3067,0,10,0.53,0,40,Abstract;Conclusion;Introduction;Methods;References,0.0,26,table_heavy,ok
+S010,adjacent,v1,28,86207,3079,0,0,0.0,0,4,Abstract;Introduction;References,0.25,31,,ok
+S011,adjacent,v1,44,110071,2502,1,8,0.18,0,14,Abstract;Acknowledgements;Experiments;Introduction;References;Related Work,0.57,31,section_detection,review
+S012,core,v1,5,29043,5809,0,0,0.0,0,4,Abstract;Conclusion;Introduction;References,0.0,9,,ok
+S013,adjacent,v1,39,124126,3183,3,11,0.28,0,42,Abstract;Acknowledgements;Appendix;Conclusion;Experiments;Introduction;Methods;References;Related Work,0.0,53,,ok
+S014,adjacent,v1,58,156567,2699,0,37,0.64,0,39,Abstract;Acknowledgements;Background;Discussion;Introduction;Methods;References;Related Work;Results,0.41,55,table_heavy;section_detection,review
+S015,core,v1,19,82891,4363,0,23,1.21,0,13,Abstract;Conclusion;Experiments;Introduction;Methods;References;Related Work,0.0,16,table_heavy,ok
+S016,adjacent,v1,18,99899,5550,0,1,0.06,0,41,Discussion;Introduction;References,0.05,40,,ok
+S017,core,v2,28,103494,3696,0,12,0.43,0,34,Abstract;Appendix;Conclusion;Experiments;Introduction;References;Related Work,0.18,30,,ok
+S018,core,v2,45,153961,3421,1,32,0.71,0,138,Abstract;Acknowledgements;Conclusion;Experiments;Introduction;Methods;References;Related Work,0.12,93,table_heavy,ok
+S019,core,v2,33,91259,2765,0,5,0.15,0,44,Abstract;Conclusion;Introduction;Limitations;Methods;References;Related Work,0.0,50,,ok
+S020,core,v2,27,88592,3281,0,14,0.52,0,15,Abstract;Acknowledgements;Experiments;References,0.4,30,table_heavy;section_detection,review
+S021,core,v2,19,72717,3827,0,7,0.37,0,9,Abstract;Acknowledgements;Conclusion;Experiments;Introduction;Limitations;References;Related Work,0.11,25,,ok
+S022,core,v2,11,50881,4626,0,6,0.55,0,8,Abstract;Acknowledgements;Conclusion;Experiments;Introduction;References;Related Work,0.0,17,table_heavy,ok
+S023,core,v2,29,99211,3421,0,1,0.03,0,51,Abstract;Acknowledgements;Conclusion;Experiments;Introduction;Limitations;Methods;References;Related Work,0.02,30,,ok
+S024,core,v2,10,47283,4728,0,15,1.5,0,15,Abstract;Acknowledgements;Conclusion;Experiments;Introduction;Limitations;References;Related Work,0.13,20,table_heavy,ok
+S025,core,v2,20,116505,5825,0,13,0.65,0,64,Methods;References,0.34,46,table_heavy;section_detection,review
+S026,core,v2,14,54352,3882,0,10,0.71,0,17,Abstract;Conclusion;Discussion;Introduction;Methods;References,0.35,22,table_heavy;section_detection,review
+S027,core,v2,20,83327,4166,0,28,1.4,0,11,Abstract;Conclusion;Introduction;Methods;References;Related Work,0.18,33,table_heavy,ok
+S028,core,v2,18,78281,4349,0,15,0.83,0,23,Abstract;Appendix;Conclusion;Discussion;Introduction;Methods;References;Related Work;Results,0.0,27,table_heavy,ok
+S029,core,v2,16,60538,3784,0,12,0.75,0,13,Abstract;Conclusion;Introduction;Limitations;Methods;References,0.08,21,table_heavy,ok
+S030,core,v2,14,51276,3663,0,20,1.43,0,21,Abstract;Conclusion;Introduction;References;Related Work,0.71,17,table_heavy;section_detection,review
+S031,core,v2,41,132676,3236,1,10,0.24,0,107,Abstract;Acknowledgements;Conclusion;Introduction;References;Related Work,0.0,57,,ok
+S032,core,v2,21,109323,5206,0,0,0.0,0,34,Methods;References,0.26,36,section_detection,review
+S033,core,v2,24,97281,4053,0,6,0.25,0,29,Abstract;Acknowledgements;Conclusion;Experiments;Introduction;Limitations;References;Related Work,0.07,41,,ok
+S034,core,v2,25,73847,2954,0,5,0.2,0,8,Abstract;Acknowledgements;Conclusion;Introduction;Limitations;References;Related Work,0.0,26,,ok
+S035,core,v2,9,52603,5845,0,9,1.0,0,11,Abstract;Acknowledgements;Conclusion;Experiments;Introduction;References;Related Work,0.09,20,table_heavy,ok
+S036,core,v2,6,31733,5289,0,2,0.33,0,13,Abstract;Acknowledgements;Conclusion;Introduction;References;Related Work,0.0,15,,ok
+S037,core,v2,18,64872,3604,0,3,0.17,0,20,Abstract;Acknowledgements;Conclusion;Introduction;Methods;References;Related Work,0.25,28,,ok
+S038,core,v2,19,75218,3959,0,20,1.05,0,12,Abstract;Acknowledgements;Conclusion;Introduction;Limitations;References;Related Work,0.0,27,table_heavy,ok
+S039,core,v2,26,89471,3441,0,9,0.35,0,24,Abstract;Acknowledgements;Background;Conclusion;Discussion;Future Work;Introduction;Methods;References;Results,0.5,31,section_detection,review
+S040,core,v2,8,31687,3961,0,0,0.0,0,7,Abstract;Conclusion;Experiments;Introduction;References;Related Work,0.0,13,,ok
+S041,core,v2,17,61543,3620,1,1,0.06,0,9,Abstract;Appendix;Conclusion;Experiments;Introduction;Limitations;References;Related Work,0.0,17,,ok
+S042,core,v2,16,53613,3351,1,24,1.5,0,42,Abstract;Conclusion;Introduction;Limitations;Methods;References;Related Work,0.0,29,table_heavy,ok
+S043,core,v2,25,96078,3843,1,6,0.24,0,22,Abstract;Introduction;Limitations;Methods;References;Related Work;Results,0.14,34,,ok
+S044,core,v2,30,126658,4222,0,24,0.8,0,76,Abstract;Acknowledgements;Conclusion;Introduction;Limitations;Methods;References;Related Work;Results,0.08,65,table_heavy,ok
+S045,core,v2,16,48939,3059,0,0,0.0,0,3,References,0.0,13,section_detection,review
+S046,core,v2,29,87238,3008,0,9,0.31,0,10,Abstract;Conclusion;Discussion;Introduction;References,0.0,15,,ok
+S047,core,v2,27,84280,3121,0,12,0.44,0,33,Abstract;Conclusion;Future Work;Introduction;Limitations;Methods;References;Related Work;Results,0.15,27,,ok
+S048,core,v2,26,108310,4166,0,2,0.08,0,7,Abstract;Acknowledgements;Conclusion;Introduction;References,0.0,26,,ok
+S049,core,v2,16,62419,3901,0,21,1.31,0,53,Abstract;Conclusion;Experiments;Introduction;Limitations;References;Related Work,0.13,26,table_heavy,ok
+S050,core,v2,14,35811,2558,0,5,0.36,0,4,Abstract;Conclusion;Introduction;References,0.0,11,,ok
+S051,adjacent,v2,19,68527,3607,0,7,0.37,0,29,Abstract;Acknowledgements;Appendix;Conclusion;Introduction;Limitations;Methods;References;Related Work;Results,0.0,24,,ok
+S052,adjacent,v2,38,136340,3588,0,7,0.18,0,13,Abstract;Acknowledgements;Background;Conclusion;Introduction;Limitations;Methods;References;Results,0.0,37,,ok
+S053,adjacent,v2,20,64701,3235,0,0,0.0,0,32,Abstract;Acknowledgements;Appendix;Conclusion;Experiments;Introduction;Limitations;Methods;References;Results,0.0,32,,ok
+S054,adjacent,v2,27,95174,3525,1,14,0.52,0,57,Acknowledgements;Conclusion;Experiments;Introduction;Limitations;Methods;References;Related Work,0.02,44,table_heavy,ok
+S055,adjacent,v2,52,152317,2929,1,37,0.71,0,66,Abstract;Acknowledgements;Appendix;Discussion;Introduction;Methods;References;Related Work;Results,0.05,69,table_heavy,ok
+S056,adjacent,v2,26,87726,3374,0,1,0.04,0,17,Abstract;Acknowledgements;Background;Introduction;Methods;References;Related Work,0.06,30,,ok
+S057,adjacent,v2,27,93110,3449,0,4,0.15,0,9,Abstract;Acknowledgements;Discussion;Experiments;Introduction;Methods;References;Related Work,0.0,28,,ok
+S058,adjacent,v2,17,71486,4205,0,7,0.41,0,18,Abstract;Conclusion;Experiments;Introduction;Limitations;Methods;References;Related Work,0.0,23,,ok
+S059,adjacent,v2,19,65895,3468,0,26,1.37,0,10,Abstract;Conclusion;Experiments;Introduction;Limitations;References;Related Work,0.0,29,table_heavy,ok
+S060,adjacent,v2,21,58693,2795,0,17,0.81,0,11,Abstract;Conclusion;Introduction;References,0.0,17,table_heavy,ok
+S061,adjacent,v2,39,128218,3288,0,11,0.28,0,10,Abstract;Introduction;References,0.1,24,,ok
+S062,adjacent,v2,10,63971,6397,0,0,0.0,0,13,Abstract;Appendix;Introduction;References,0.0,24,,ok
+S063,adjacent,v2,24,69019,2876,0,17,0.71,0,16,Abstract;Conclusion;Experiments;Introduction;Methods;References;Related Work,0.38,24,table_heavy;section_detection,review
+S064,adjacent,v2,25,90860,3634,0,65,2.6,0,38,Abstract;Acknowledgements;Experiments;Introduction;References;Related Work,0.03,45,table_heavy,ok

@@ -1,0 +1,18 @@
+relation,cosine,chunk_a,section_a,chunk_b,section_b
+same_document,1.0,S018::c00497,Select Case,S018::c00499,Select Case
+same_document,1.0,S018::c00509,Select,S018::c00514,Select
+same_document,1.0,S018::c00510,Select,S018::c00515,Select
+same_document,1.0,S018::c00511,Select,S018::c00516,Select
+same_document,1.0,S019::c00594,System Message:,S019::c00602,System Message:
+same_document,1.0,S019::c00597,System:,S019::c00599,System:
+same_document,0.9986,S018::c00505,Select,S018::c00507,Select
+same_document,0.9942,S033::c01019,Closedbook,S033::c01023,Closedbook
+same_document,0.989,S044::c01325,box-office hopes,S044::c01327,box-office hopes
+same_document,0.9881,S019::c00594,System Message:,S019::c00604,System_Message:
+same_document,0.9881,S019::c00602,System Message:,S019::c00604,System_Message:
+same_document,0.9781,S033::c01018,Rouge-L,S033::c01022,Rouge-L
+same_document,0.9562,S014::c00349,Methods,S014::c00374,Methods
+adjacent_chunks,1.0,S044::c01325,box-office hopes,S044::c01326,box-office hopes
+adjacent_chunks,0.9891,S044::c01306,Expert,S044::c01307,Expert
+adjacent_chunks,0.989,S044::c01326,box-office hopes,S044::c01327,box-office hopes
+adjacent_chunks,0.977,S037::c01117,Total Retrieved Documents,S037::c01118,Total Retrieved Documents

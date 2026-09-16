@@ -168,6 +168,7 @@ def main():
     ap.add_argument("--raw_dir", type=str, required=True, help="Directory containing raw PDFs (e.g., data/raw)")
     ap.add_argument("--out_dir", type=str, required=True, help="Directory to write processed .txt files (e.g., data/processed)")
     ap.add_argument("--log_dir", type=str, required=True, help="Directory to write logs (e.g., logs)")
+    ap.add_argument("--lock", type=str, default=None, help="Corpus lock CSV (e.g., data/manifest/corpus.lock.csv); sources listed there are located by its `file` column instead of guessed from filenames")
     args = ap.parse_args()
 
     manifest_path = Path(args.manifest)
@@ -180,6 +181,11 @@ def main():
 
     df = read_manifest_csv(manifest_path)
 
+    lock_paths: Dict[str, Path] = {}
+    if args.lock:
+        with Path(args.lock).open("r", encoding="utf-8", newline="") as f:
+            lock_paths = {r["source_id"]: Path(r["file"]) for r in csv.DictReader(f)}
+
     enriched_records = []
     run_records = []
 
@@ -190,7 +196,10 @@ def main():
         title = row["title"]
         link_or_doi = row["link_or_doi"]
 
-        pdf_path = guess_pdf_for_row(raw_dir, source_id, link_or_doi, title)
+        if source_id in lock_paths:
+            pdf_path = lock_paths[source_id] if lock_paths[source_id].exists() else None
+        else:
+            pdf_path = guess_pdf_for_row(raw_dir, source_id, link_or_doi, title)
         status = "ok"
         error = None
 

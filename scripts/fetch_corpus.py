@@ -5,9 +5,14 @@ The PDFs are not committed: several of their licenses do not allow
 redistribution. A clean clone runs `make fetch` before `make ingest`.
 Files that already exist and match their hash are left alone.
 
+To add a document, give it a lock row with `source_id`, `file`, `url`, and
+`landing_page` but no `sha256`, then run with --record-new: the file is
+downloaded, checked to be a PDF, and its size and hash are written to the lock.
+
 Examples:
   python scripts/fetch_corpus.py                  # download what is missing, verify everything
   python scripts/fetch_corpus.py --verify-only    # no network; only check local files
+  python scripts/fetch_corpus.py --record-new     # also download unhashed rows and record their hashes
   python scripts/fetch_corpus.py --only S001,S016
 """
 from __future__ import annotations
@@ -21,7 +26,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 USER_AGENT = "Personal-Research-Portal-corpus-fetch/1.0 (+https://github.com/torqueda/Personal-Research-Portal---RAG)"
 REQUIRED_COLS = ["source_id", "file", "sha256", "url"]
@@ -36,13 +41,28 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def read_lock(path: Path) -> List[Dict[str, str]]:
+def is_pdf(path: Path) -> bool:
+    with path.open("rb") as f:
+        return b"%PDF-" in f.read(1024)
+
+
+def read_lock(path: Path) -> Tuple[List[str], List[Dict[str, str]]]:
     with path.open("r", encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
-        missing = [c for c in REQUIRED_COLS if c not in (reader.fieldnames or [])]
+        fieldnames = list(reader.fieldnames or [])
+        missing = [c for c in REQUIRED_COLS if c not in fieldnames]
         if missing:
             raise SystemExit(f"{path} is missing columns: {', '.join(missing)}")
-        return list(reader)
+        return fieldnames, list(reader)
+
+
+def write_lock(path: Path, fieldnames: List[str], rows: List[Dict[str, str]]) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    os.replace(tmp, path)
 
 
 def download(url: str, dest: Path, timeout: int, attempts: int = 3) -> None:
@@ -67,33 +87,41 @@ def download(url: str, dest: Path, timeout: int, attempts: int = 3) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--lock", default="data/manifest/corpus.lock.csv", help="CSV with source_id, file, sha256, url (plus optional bytes, landing_page, license)")
+    ap.add_argument("--lock", default="data/manifest/corpus.lock.csv", help="CSV with source_id, file, sha256, url (plus optional bytes, landing_page, note)")
     ap.add_argument("--root", default=".", help="Directory that the lock file's `file` paths are relative to")
     ap.add_argument("--only", default="", help="Comma-separated source_ids to process (default: all)")
     ap.add_argument("--verify-only", action="store_true", help="Do not download; only check files that are already present")
+    ap.add_argument("--record-new", action="store_true", help="Download rows that have no sha256 yet and write their hash and size to the lock")
     ap.add_argument("--delay", type=float, default=3.0, help="Seconds to wait between downloads (arXiv asks automated clients for 3)")
     ap.add_argument("--timeout", type=int, default=120, help="Per-request timeout in seconds")
     args = ap.parse_args()
 
-    rows = read_lock(Path(args.lock))
+    lock_path = Path(args.lock)
+    fieldnames, all_rows = read_lock(lock_path)
+    rows = all_rows
     if args.only:
         wanted = {s.strip() for s in args.only.split(",") if s.strip()}
-        unknown = sorted(wanted - {r["source_id"] for r in rows})
+        unknown = sorted(wanted - {r["source_id"] for r in all_rows})
         if unknown:
             print(f"Unknown source_id(s): {', '.join(unknown)}", file=sys.stderr)
             return 2
-        rows = [r for r in rows if r["source_id"] in wanted]
+        rows = [r for r in all_rows if r["source_id"] in wanted]
 
     root = Path(args.root)
     problems: List[str] = []
     downloads = 0
+    recorded = 0
 
     for row in rows:
         sid, url = row["source_id"], row["url"]
         expected = row["sha256"].strip().lower()
         dest = root / row["file"]
 
-        if dest.exists():
+        if not expected and (args.verify_only or not args.record_new):
+            problems.append(f"{sid}: no sha256 in the lock; run with --record-new to download it and record its hash")
+            continue
+
+        if expected and dest.exists():
             actual = sha256_file(dest)
             if actual == expected:
                 print(f"{sid}: ok ({dest})")
@@ -117,16 +145,32 @@ def main() -> int:
             problems.append(f"{sid}: download failed from {url} ({e})")
             continue
 
-        # Only a verified file ever lands at `dest`.
+        if not is_pdf(part):
+            part.unlink()
+            problems.append(f"{sid}: {url} did not return a PDF (the server may have sent an error or login page)")
+            continue
+
+        # Only a verified (or newly recorded) file ever lands at `dest`.
         actual = sha256_file(part)
-        if actual != expected:
+        if expected and actual != expected:
             part.unlink()
             where = row.get("landing_page") or url
             problems.append(f"{sid}: downloaded file does not match the lock (sha256 {actual}); the publisher may have changed it, see {where}")
             continue
 
         os.replace(part, dest)
-        print(f"{sid}: downloaded ({dest})")
+        if expected:
+            print(f"{sid}: downloaded ({dest})")
+        else:
+            row["sha256"] = actual
+            if "bytes" in row:
+                row["bytes"] = str(dest.stat().st_size)
+            recorded += 1
+            print(f"{sid}: downloaded and recorded sha256 {actual[:12]}… ({dest})")
+
+    if recorded:
+        write_lock(lock_path, fieldnames, all_rows)
+        print(f"Recorded {recorded} new hash(es) in {lock_path}")
 
     sys.stdout.flush()  # keep problems after the per-file lines when output is piped
     for p in problems:
