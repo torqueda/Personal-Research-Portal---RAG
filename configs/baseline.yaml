@@ -1,0 +1,45 @@
+# The course pipeline (tag v1.0-course) run on corpus v2.
+#
+# Three deviations from the course code, needed for reproducible benchmarking:
+#   - generation.seed and generation.num_predict are set (the course left both at Ollama's defaults)
+#   - retrieval.k is fixed at 5 (the course eval set varied k from 5 to 7 per question)
+#   - embedding.revision pins the Hugging Face commit the course index was built with
+name: baseline
+description: Course pipeline settings on corpus v2
+
+corpus:
+  version: v2
+
+chunking:
+  strategy: section
+  size_chars: 3200
+  overlap_chars: 400
+  min_chars: 300
+
+embedding:
+  model: sentence-transformers/all-MiniLM-L6-v2
+  revision: c9745ed1d9f207416be6d2e6f8de32d1f16199bf
+
+retrieval:
+  method: dense
+  k: 5
+  candidate_k: 40
+  score_filter: true
+  min_score_ratio: 0.90
+  min_score_abs_delta: 0.05
+  lexical_boost: 0.15
+  reranker: null
+
+prompt:
+  variant: course
+  skip_sections: [references, introduction, related work, bibliography, acknowledgements, acknowledgments, appendix, supplementary material, supplementary materials]
+  max_evidence_chars: 1400
+  strict_retry: true
+
+generation:
+  provider: ollama
+  model: llama3.2:latest
+  num_ctx: 4096
+  num_predict: 512
+  temperature: 0.2
+  seed: 7

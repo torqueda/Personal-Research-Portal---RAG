@@ -13,8 +13,10 @@ The UI is implemented in `src/app/`:
 - **Search** (`0_Search.py`): retrieval-only (FAISS top-k chunks)
 - **Ask** (`1_Ask.py`): retrieval + generation + citations + logging (threaded)
 - **Threads** (`2_Threads.py`): browse past runs by thread; export thread summaries
-- **Evaluation** (`3_Evaluation.py`): run the eval set and view metrics + examples
+- **Evaluation** (`3_Evaluation.py`): benchmark leaderboard, paired run comparisons, results by question type, failure causes, and per-question traces; the course's 20-query evaluation is on a second tab
 - **Artifacts** (`4_Artifacts.py`): generate and export an evidence table from a logged run
+- **Gold Review** (`5_Gold_Review.py`): verify drafted benchmark questions against their source PDF pages, then accept or reject them
+- **Answer Grading** (`6_Answer_Grading.py`): grade sampled benchmark answers without seeing the judge's labels, to measure judge agreement
 
 The portal reads/writes local files:
 - reads: `data/chunks/chunks.jsonl`, `data/index/*`, `data/manifest/manifest.enriched.csv`
@@ -22,6 +24,30 @@ The portal reads/writes local files:
 - optional exports: `outputs/` (if you choose “Write …” in the UI)
 
 All of these files are generated locally and ignored by git.
+
+---
+
+## Results
+
+On 94 held-out questions, the tuned configuration (`configs/v2.yaml`) beats the original course pipeline:
+
+| Metric | Baseline | Tuned v2 | Paired difference | p |
+|---|---|---|---|---|
+| Answer accuracy (LLM judge) | 0.33 | 0.46 | +0.13 [+0.02, +0.24] | 0.042 |
+| Key points covered | 0.52 | 0.69 | +0.13 [+0.03, +0.22] | 0.015 |
+| Gold quotes retrieved (k = 5) | 0.54 | 0.65 | +0.11 [+0.04, +0.19] | 0.003 |
+| MRR | 0.34 | 0.54 | +0.21 [+0.13, +0.29] | <0.001 |
+| Answers citing a gold-evidence chunk | 0.42 | 0.66 | +0.22 [+0.10, +0.35] | 0.002 |
+| Claims supported by their citations | 0.68 | 0.76 | +0.07 [−0.04, +0.19] | 0.210 |
+| Refusals recognized on unanswerable questions | 1 of 11 | 10 of 11 | +0.82 [+0.55, +1.00] | 0.004 |
+
+**v2** = a trust gate that recognizes refusals it used to miss, a MiniLM cross-encoder reranking the top 20 candidates, and `qwen2.5:7b-instruct` generating. It was chosen from 25 single-factor ablations on a 31-question dev split, and answers in a median 23.5 s per question against the baseline's 12.7 s. Almost all of that is the larger generator: reranking adds under half a second.
+
+Synthesis questions gain most (1/15 → 5/15 correct), because reranking is what finally pulls evidence from several papers at once. False-premise questions don't move (3/9 either way): pushing back on a wrong premise is a generation behavior, not a retrieval one.
+
+**Caveats.** The judge was cross-checked by a second model on 50 sampled answers (Cohen's κ = 0.75 on verdicts, 0.66 on claim labels), which also caught a citation-attribution bug, now fixed. The author then reviewed all 50 and agreed with every one, but saw those labels while doing so, so this is confirmation rather than blind validation. Judge-based numbers (accuracy, key points, claim support) stay provisional. Twenty-one metrics were compared without a multiplicity correction, so borderline p-values deserve caution; the retrieval results are the robust ones. See [`docs/AI_ANSWER_REVIEW.md`](docs/AI_ANSWER_REVIEW.md).
+
+Details: [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md) · failures: [`docs/FAILURE_GALLERY.md`](docs/FAILURE_GALLERY.md) · harness: [`docs/BENCHMARK.md`](docs/BENCHMARK.md)
 
 ---
 
@@ -88,17 +114,34 @@ All runs are logged to `logs/` (queries, retrieved chunks, prompt IDs, outputs, 
 
 Tracked in git:
 
+* `configs/` — benchmark configurations (`baseline.yaml` is the course pipeline on corpus v2; `ablations/` holds the Phase 5 configs, each changing one factor; `judge.yaml` sets the LLM judge)
 * `data/manifest/`
-  * `Corpus.csv` — corpus listing (bibliographic metadata and relevance notes)
-  * `corpus.lock.csv` — download URL, size, sha256, and license for each PDF
+  * `Corpus.csv` — corpus manifest: bibliographic metadata, relevance note, role (core/adjacent), corpus version, license
+  * `corpus.lock.csv` — download URL, size, and sha256 for each PDF
+  * `ingest_report.csv`, `near_duplicates.csv` — corpus QA reports written by `make corpus-qa`
 * `data/eval/queries.jsonl` — evaluation query set (>=20 queries)
+* `data/eval/gold_v2_drafts.jsonl` — drafted benchmark questions with verbatim evidence quotes, awaiting review
+* `data/eval/gold_v2.jsonl` — the verified gold question set, written by the Gold Review page
+* `data/eval/grading_sample.jsonl`, `data/eval/hand_grades.jsonl` — answers sampled for hand grading and your grades (Answer Grading page)
+* `docs/CORPUS_POLICY.md` — what goes into the corpus, roles, licensing, versioning, and QA gates
+* `docs/CORPUS_V2.md` — how corpus v2 (64 documents) was selected, its composition, and its QA results
+* `docs/GOLD_SET.md` — gold question types, targets, item fields, and how to write, validate, and split them
+* `docs/BENCHMARK.md` — the benchmark harness: configs, run outputs, caches, and metrics
+* `docs/FAILURE_GALLERY.md` — worked examples of how the pipeline fails, one per root cause
+* `docs/BENCHMARK_REPORT.md` — the benchmark write-up: what is measured, the baseline, the ablations, and baseline vs. tuned on the held-out split
 * `results/baseline_course/` — frozen course-baseline runs, configuration, and environment
+* `results/<run_id>/` — benchmark runs: resolved config, environment, per-question records, summary (`make bench`)
 * `scripts/fetch_corpus.py` — downloads and verifies the corpus PDFs
+* `scripts/check_corpus.py`, `scripts/ingest_report.py`, `scripts/near_duplicates.py` — corpus QA (`make corpus-qa`)
+* `scripts/validate_gold.py`, `scripts/split_gold.py`, `scripts/locate_quote.py`, `scripts/fill_evidence_pages.py` — gold-set tools
+* `tests/` — tests for the gold-set tools, the Gold Review page, corpus fetching, the benchmark harness, the judge, hand grading, prompt variants, sweeps, and failure analysis (`make test`)
 * `src/` — pipeline code
   * `ingest.py`, `chunk.py`, `index.py`, `retrieve.py`, `query.py`, `eval.py` - core pipeline
   * `generators/ollama_local.py` — local generation wrapper
   * `app/Home.py`, `app/pages/*.py` - UI
   * `artifacts/evidence_table.py` - artifacts
+  * `gold.py` - gold-set helpers: quote matching, PDF page lookup, item checks
+  * `bench/` - benchmark harness: config, index cache, dense/BM25/hybrid retrieval, generation cache, gold-quote mapping, LLM judge (Gemini), hand grading, metrics, statistics, report
 
 Generated locally and ignored by git:
 
@@ -109,8 +152,9 @@ Generated locally and ignored by git:
 * `data/index/` — FAISS index + metadata: `faiss.index`, `chunks_meta.jsonl`, `index_config.json` (`make index`)
 * `logs/` — machine-readable logs (ingest/chunk/index/query/eval)
 * `outputs/` — exports written from the UI
+* `cache/` — benchmark index and generation caches (`make bench`)
 
-The PDFs and the text extracted from them are not committed because several licenses do not allow redistribution (five sources use arXiv's non-exclusive license). Each source's license is listed in `corpus.lock.csv`.
+The PDFs and the text extracted from them are not committed because several licenses do not allow redistribution (five sources use arXiv's non-exclusive license). Each source's license is listed in `Corpus.csv`.
 
 ---
 
@@ -301,6 +345,8 @@ Use these for reporting and aggregate analysis; use `logs/query.jsonl` for evide
 
 ## 6) Evaluating the system (>= 20 queries)
 
+This is the course evaluation, kept for comparison with `results/baseline_course/`. To benchmark configurations against the verified gold set, use `make bench` instead (see `docs/BENCHMARK.md`).
+
 The evaluation query set is stored at:
 
 * `data/eval/queries.jsonl`
@@ -383,6 +429,17 @@ make fetch           # download corpus PDFs + verify sha256
 make ingest          # parse PDFs -> cleaned text + enriched manifest
 make chunk           # chunk cleaned texts -> chunks.jsonl
 make index           # embed + build FAISS index
+make corpus-qa       # manifest/lock checks, ingestion QA report, near-duplicate chunks
+make setup-dev       # also install test dependencies (pytest)
+make test            # run the test suite
+make bench CONFIG=configs/baseline.yaml SPLIT=dev    # benchmark a config on the gold set
+make bench-judge RUN=results/<run_id>              # grade a run with the LLM judge (needs GEMINI_API_KEY)
+make grading-sample RUNS="results/<a> results/<b>" # sample judged answers for hand grading
+make judge-agreement GRADES=data/eval/ai_grades.jsonl  # compare a set of grades with the judge
+make bench-report RUNS="results/<a> results/<b>"    # compare benchmark runs
+make bench-leaderboard RUNS="results/*_dev"        # one row per run, with differences from the baseline
+make bench-failures RUNS="results/<run_id>"        # root cause for every failed question
+make ablations SPLIT=dev                           # run and judge every Phase 5 ablation (re-running resumes)
 make query Q="..."   # ask a question
 make eval            # run evaluation set
 make streamlit       # launch the Phase 3 portal UI
@@ -403,15 +460,15 @@ ollama run llama3.2
 
 ### Fresh corpus / changed PDFs
 
-To add or replace a PDF, add its row to `data/manifest/Corpus.csv` and `data/manifest/corpus.lock.csv` (file path, `shasum -a 256` of the file, download URL, license), then rerun:
+To add or replace a document, follow "Adding a document" in `docs/CORPUS_POLICY.md` (a manifest row, a lock row, then `scripts/fetch_corpus.py --record-new`), and rebuild with the QA gates:
 
 ```bash
-make fetch ingest chunk index
+make fetch ingest chunk index corpus-qa
 ```
 
 ### Hugging Face warning (unauthenticated)
 
-You may see warnings about unauthenticated Hugging Face requests when sentence-transformers downloads embedding models. This is normal; adding a token is optional and only affects rate limits.
+You may see warnings about unauthenticated Hugging Face requests when sentence-transformers downloads embedding models. This is normal; adding a token is optional and only affects rate limits. The benchmark harness loads its pinned model revisions from the local cache when they are already downloaded, so it does not contact the Hub then.
 
 ### Performance tips (Apple Silicon laptops)
 

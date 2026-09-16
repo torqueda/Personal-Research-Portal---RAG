@@ -1,0 +1,14 @@
+# LLM judge for src/bench/judge.py. It must come from a different model family than the generators (llama, qwen).
+# Prices are USD per 1M tokens from https://ai.google.dev/gemini-api/docs/pricing (checked 2026-09-15); thinking tokens bill as output.
+# The API key is read from the environment variable named in api_key_env and is never written to disk.
+name: gemini-3.5-flash-lite
+provider: gemini
+model: gemini-3.5-flash-lite
+temperature: 1.0          # Google recommends keeping Gemini 3 models at 1.0; lower values can cause looping
+thinking_level: low
+max_output_tokens: 8192
+seed: 7
+timeout_s: 120
+api_key_env: GEMINI_API_KEY
+price_per_million_tokens: {input: 0.30, output: 2.50}
+max_usd_per_run: 1.00

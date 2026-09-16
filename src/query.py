@@ -9,7 +9,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Collection, Dict, List, Optional, Sequence, Tuple
 
 from src.generators.ollama_local import ollama_generate
 from src.retrieve import retrieve_topk
@@ -161,22 +161,28 @@ def format_references(cited_chunk_ids: Sequence[str], manifest_map: Dict[str, Di
     return "References:\n" + "\n".join(lines)
 
 
-def _build_evidence_from_results(results: Sequence[Dict[str, Any]]) -> Tuple[List[str], List[Dict[str, Any]], List[str]]:
+def build_evidence(
+    results: Sequence[Dict[str, Any]],
+    max_evidence_chars: Optional[int] = MAX_EVIDENCE_CHARS,
+    skip_sections: Collection[str] = SKIP_SECTIONS,
+) -> Tuple[List[str], List[Dict[str, Any]], List[str]]:
     """
     Returns:
       - evidence_lines for prompt
       - evidence_for_log (includes trimmed text)
       - evidence_chunk_ids (IDs that appear in the prompt headers)
+
+    max_evidence_chars=None keeps whole chunks; an empty skip_sections keeps every section.
     """
     kept_lines: List[str] = []
     kept_for_log: List[Dict[str, Any]] = []
     kept_ids: List[str] = []
 
-    # First pass: apply SKIP_SECTIONS
+    # First pass: apply skip_sections
     candidates: List[Dict[str, Any]] = []
     for item in results:
         section = (item.get("section", "") or "").strip()
-        if section.lower() in SKIP_SECTIONS:
+        if section.lower() in skip_sections:
             continue
         candidates.append(item)
 
@@ -187,7 +193,7 @@ def _build_evidence_from_results(results: Sequence[Dict[str, Any]]) -> Tuple[Lis
         cid = item["chunk_id"]
         title = item.get("title", "") or ""
         section = (item.get("section", "") or "").strip()
-        text = (item.get("text", "") or "")[:MAX_EVIDENCE_CHARS]
+        text = (item.get("text", "") or "")[:max_evidence_chars]
 
         kept_lines.append(f"[{cid}] ({title} — {section})\n{text}\n")
         kept_ids.append(cid)
@@ -205,6 +211,122 @@ def _build_evidence_from_results(results: Sequence[Dict[str, Any]]) -> Tuple[Lis
         )
 
     return kept_lines, kept_for_log, kept_ids
+
+
+# generate(prompt, temperature) -> {"status": "ok" | "error", "answer": str, "error": ..., "raw": ...}
+Generator = Callable[[str, float], Dict[str, Any]]
+
+
+def _keep_text(text: str) -> str:
+    return text
+
+
+def answer_with_citations(
+    question: str,
+    results: Sequence[Dict[str, Any]],
+    generate: Generator,
+    manifest_map: Dict[str, Dict[str, str]],
+    temperature: float = 0.2,
+    max_evidence_chars: Optional[int] = MAX_EVIDENCE_CHARS,
+    skip_sections: Collection[str] = SKIP_SECTIONS,
+    strict_retry: bool = True,
+    template: str = PROMPT_TEMPLATE,
+    strict_suffix: str = STRICT_PROMPT_SUFFIX,
+    extract_answer: Callable[[str], str] = _keep_text,
+    abstains: Callable[[str], bool] = contains_abstention_line,
+    abstained_before_retry: Callable[[str], bool] = is_abstention,
+) -> Dict[str, Any]:
+    """Prompt with retrieved chunks, generate, retry once under strict rules (at temperature 0.0), and apply the trust gate.
+
+    The defaults are the course prompt contract. Benchmark prompt variants (src/bench/prompts.py) swap the template,
+    how the answer is taken from the model output, and how abstentions are recognized.
+    """
+    evidence_lines, evidence_for_log, evidence_ids = build_evidence(results, max_evidence_chars, skip_sections)
+    evidence_block = "\n---\n".join(evidence_lines)
+
+    prompt = template.format(question=question, evidence=evidence_block)
+
+    # IMPORTANT: allowed_chunk_ids must match chunk IDs actually shown in the prompt headers
+    allowed_chunk_ids = set(evidence_ids)
+
+    system_warnings: List[str] = []
+
+    # Attempt 1
+    gen1 = generate(prompt, temperature)
+    raw1 = gen1["answer"] if gen1.get("status") == "ok" else ""
+    answer1 = extract_answer(raw1)
+    if gen1.get("status") != "ok":
+        system_warnings.append(f"generator_error_attempt1:{gen1.get('error')}")
+
+    cited1, valid1, invalid1 = validate_citations(answer1, allowed_chunk_ids)
+
+    # Attempt 2 (strict retry)
+    gen2 = None
+    final_raw_text = raw1
+    final_answer_text = answer1
+    cited_chunk_ids = cited1
+    valid_citations = valid1
+    invalid_citations = invalid1
+
+    # Retry when: generator produced text but did not cite correctly OR cited invalid IDs.
+    # Skip retry only if it already abstained.
+    retry_used = strict_retry and (not abstained_before_retry(answer1)) and bool(invalid1 or not valid1)
+
+    if retry_used:
+        gen2 = generate(prompt + strict_suffix, 0.0)
+        raw2 = gen2["answer"] if gen2.get("status") == "ok" else ""
+        answer2 = extract_answer(raw2)
+        if gen2.get("status") != "ok":
+            system_warnings.append(f"generator_error_attempt2:{gen2.get('error')}")
+
+        cited2, valid2, invalid2 = validate_citations(answer2, allowed_chunk_ids)
+
+        final_raw_text = raw2
+        final_answer_text = answer2
+        cited_chunk_ids = cited2
+        valid_citations = valid2
+        invalid_citations = invalid2
+
+    # Final trust gate
+    if abstains(final_answer_text):
+        answer_final = "Not found in the corpus."
+        references_block = "References:\n(none)"
+    elif invalid_citations:
+        # Do not surface system internals in the answer; keep strict abstention behavior.
+        answer_final = "Not found in the corpus."
+        references_block = "References:\n(none)"
+        system_warnings.append(f"invalid_citations:{','.join(invalid_citations)}")
+    elif not valid_citations:
+        answer_final = "Not found in the corpus."
+        references_block = "References:\n(none)"
+        system_warnings.append("no_valid_citations")
+    else:
+        references_block = format_references(valid_citations, manifest_map)
+        answer_final = final_answer_text.strip() + "\n\n" + references_block
+
+    return {
+        "prompt": prompt,
+        "prompt_id": f"query_v1_{sha8(template)}",
+        "prompt_sha8": sha8(prompt),
+        "evidence": evidence_for_log,
+        "evidence_ids": evidence_ids,
+        "allowed_chunk_ids": allowed_chunk_ids,
+        "gen1": gen1,
+        "gen2": gen2,
+        "answer1": answer1,
+        "cited1": cited1,
+        "valid1": valid1,
+        "invalid1": invalid1,
+        "retry_used": retry_used,
+        "answer_text": final_answer_text,
+        "raw_text": final_raw_text,
+        "cited_chunk_ids": cited_chunk_ids,
+        "valid_citations": valid_citations,
+        "invalid_citations": invalid_citations,
+        "answer": answer_final,
+        "references": references_block,
+        "system_warnings": system_warnings,
+    }
 
 
 def run_query(
@@ -301,87 +423,29 @@ def run_query(
             "system_warnings": ["no_retrieval_results"],
         }
 
-    # Evidence shown to the model
-    evidence_lines, evidence_for_log, evidence_ids = _build_evidence_from_results(results)
-    evidence_block = "\n---\n".join(evidence_lines)
-
-    prompt = PROMPT_TEMPLATE.format(question=question, evidence=evidence_block)
-    prompt_id = f"query_v1_{sha8(PROMPT_TEMPLATE)}"
-    prompt_sha = sha8(prompt)
-
-    # IMPORTANT: allowed_chunk_ids must match chunk IDs actually shown in the prompt headers
-    allowed_chunk_ids = set(evidence_ids)
-
     manifest_map = build_manifest_map(manifest_path)
 
-    system_warnings: List[str] = []
-
-    # Attempt 1
-    gen1 = ollama_generate(
-        prompt=prompt,
-        model=local_model,
-        base_url=ollama_base_url,
-        num_ctx=num_ctx,
-        temperature=temperature,
-        timeout_s=timeout_s,
-    )
-    answer1 = gen1["answer"] if gen1.get("status") == "ok" else ""
-    if gen1.get("status") != "ok":
-        system_warnings.append(f"generator_error_attempt1:{gen1.get('error')}")
-
-    cited1, valid1, invalid1 = validate_citations(answer1, allowed_chunk_ids)
-
-    # Attempt 2 (strict retry)
-    retry_used = False
-    gen2 = None
-
-    final_answer_text = answer1
-    cited_chunk_ids = cited1
-    valid_citations = valid1
-    invalid_citations = invalid1
-
-    # Retry when: generator produced text but did not cite correctly OR cited invalid IDs.
-    # Skip retry only if it already abstained.
-    should_retry = (not is_abstention(answer1)) and (invalid1 or not valid1)
-
-    if should_retry:
-        retry_used = True
-        strict_prompt = prompt + STRICT_PROMPT_SUFFIX
-        gen2 = ollama_generate(
-            prompt=strict_prompt,
+    def generate(prompt_text: str, temp: float) -> Dict[str, Any]:
+        return ollama_generate(
+            prompt=prompt_text,
             model=local_model,
             base_url=ollama_base_url,
             num_ctx=num_ctx,
-            temperature=0.0,
+            temperature=temp,
             timeout_s=timeout_s,
         )
-        answer2 = gen2["answer"] if gen2.get("status") == "ok" else ""
-        if gen2.get("status") != "ok":
-            system_warnings.append(f"generator_error_attempt2:{gen2.get('error')}")
 
-        cited2, valid2, invalid2 = validate_citations(answer2, allowed_chunk_ids)
-
-        final_answer_text = answer2
-        cited_chunk_ids = cited2
-        valid_citations = valid2
-        invalid_citations = invalid2
-
-    # Final trust gate
-    if contains_abstention_line(final_answer_text):
-        answer_final = "Not found in the corpus."
-        references_block = "References:\n(none)"
-    elif invalid_citations:
-        # Do not surface system internals in the answer; keep strict abstention behavior.
-        answer_final = "Not found in the corpus."
-        references_block = "References:\n(none)"
-        system_warnings.append(f"invalid_citations:{','.join(invalid_citations)}")
-    elif not valid_citations:
-        answer_final = "Not found in the corpus."
-        references_block = "References:\n(none)"
-        system_warnings.append("no_valid_citations")
-    else:
-        references_block = format_references(valid_citations, manifest_map)
-        answer_final = final_answer_text.strip() + "\n\n" + references_block
+    a = answer_with_citations(question, results, generate, manifest_map, temperature=temperature)
+    evidence_for_log = a["evidence"]
+    prompt_id, prompt_sha = a["prompt_id"], a["prompt_sha8"]
+    allowed_chunk_ids = a["allowed_chunk_ids"]
+    system_warnings = a["system_warnings"]
+    gen1, gen2 = a["gen1"], a["gen2"]
+    answer1, cited1, valid1, invalid1 = a["answer1"], a["cited1"], a["valid1"], a["invalid1"]
+    retry_used = a["retry_used"]
+    final_answer_text = a["answer_text"]
+    cited_chunk_ids, valid_citations, invalid_citations = a["cited_chunk_ids"], a["valid_citations"], a["invalid_citations"]
+    answer_final, references_block = a["answer"], a["references"]
 
     log_entry: Dict[str, Any] = {
         "timestamp": ts,

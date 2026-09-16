@@ -5,7 +5,7 @@ import argparse
 import json
 import re
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import faiss
@@ -58,6 +58,87 @@ def lexical_overlap_score(question: str, doc_text: str) -> float:
     return len(q_toks & d_toks) / max(1, len(q_toks))
 
 
+def rank_candidates(
+    question: str,
+    scores: Sequence[float],
+    row_ids: Sequence[int],
+    meta_rows: List[Dict],
+    chunk_text: Dict[str, str],
+    k: int,
+    min_score_ratio: float = 0.90,
+    min_score_abs_delta: float = 0.05,
+    lexical_rerank: bool = True,
+    lexical_boost: float = 0.15,
+    score_filter: bool = True,
+) -> Tuple[List[Dict], Optional[float]]:
+    """Turn raw dense-search hits (best first) into the final top-k results.
+
+    Applies the similarity threshold (unless score_filter is False), the optional lexical
+    boost, and the re-sort. Returns (results, threshold); threshold is None without hits.
+    """
+    raw = []
+    for row_id, score in zip(row_ids, scores):
+        if row_id < 0:
+            continue
+        m = meta_rows[row_id]
+        cid = m["chunk_id"]
+        raw.append({
+            "row_id": int(row_id),
+            "score": float(score),
+            "chunk_id": cid,
+            "source_id": m["source_id"],
+            "section": m.get("section", ""),
+            "title": m.get("title", ""),
+            "text": chunk_text.get(cid, ""),
+        })
+
+    if not raw:
+        return [], None
+
+    # Similarity thresholding (keep only candidates close to the best)
+    top_score = raw[0]["score"]
+    # For cosine similarity (via IP on normalized vectors), higher is better.
+    # Threshold: keep if score >= max(top_score*ratio, top_score-abs_delta).
+    thresh = max(top_score * min_score_ratio, top_score - min_score_abs_delta)
+    if score_filter:
+        filtered = [r for r in raw if r["score"] >= thresh]
+        # If filtering is too aggressive, keep at least k by falling back
+        if len(filtered) < min(k, len(raw)):
+            filtered = raw[:max(k, min(10, len(raw)))]
+    else:
+        filtered = list(raw)
+
+    # Optional lexical rerank/boost to downweight “semantically close but irrelevant” chunks
+    if lexical_rerank:
+        for r in filtered:
+            r["lexical"] = lexical_overlap_score(question, r["text"])
+            r["combined_score"] = r["score"] + lexical_boost * r["lexical"]
+        filtered.sort(key=lambda x: x["combined_score"], reverse=True)
+    else:
+        for r in filtered:
+            r["lexical"] = None
+            r["combined_score"] = r["score"]
+
+    # Take top-k after rerank/filter
+    picked = filtered[:k]
+
+    results = []
+    for rank, r in enumerate(picked, start=1):
+        results.append({
+            "rank": rank,
+            "score": float(r["score"]),
+            "combined_score": float(r["combined_score"]),
+            "lexical": None if r["lexical"] is None else float(r["lexical"]),
+            "row_id": int(r["row_id"]),
+            "chunk_id": r["chunk_id"],
+            "source_id": r["source_id"],
+            "section": r.get("section", ""),
+            "title": r.get("title", ""),
+            "text": r.get("text", ""),
+        })
+    return results, thresh
+
+
 def retrieve_topk(
     question: str,
     k: int,
@@ -94,23 +175,20 @@ def retrieve_topk(
     cand_k = max(candidate_k, k)
     scores, ids = index.search(q, cand_k)
 
-    raw = []
-    for row_id, score in zip(ids[0].tolist(), scores[0].tolist()):
-        if row_id < 0:
-            continue
-        m = meta_rows[row_id]
-        cid = m["chunk_id"]
-        raw.append({
-            "row_id": int(row_id),
-            "score": float(score),
-            "chunk_id": cid,
-            "source_id": m["source_id"],
-            "section": m.get("section", ""),
-            "title": m.get("title", ""),
-            "text": chunk_text.get(cid, ""),
-        })
+    results, thresh = rank_candidates(
+        question,
+        scores[0].tolist(),
+        ids[0].tolist(),
+        meta_rows,
+        chunk_text,
+        k,
+        min_score_ratio=min_score_ratio,
+        min_score_abs_delta=min_score_abs_delta,
+        lexical_rerank=lexical_rerank,
+        lexical_boost=lexical_boost,
+    )
 
-    if not raw:
+    if not results:
         return {
             "question": question,
             "k": k,
@@ -118,46 +196,6 @@ def retrieve_topk(
             "embedding_model": embedding_model,
             "results": [],
         }
-
-    # Similarity thresholding (keep only candidates close to the best)
-    top_score = raw[0]["score"]
-    # For cosine similarity (via IP on normalized vectors), higher is better.
-    # Threshold: keep if score >= max(top_score*ratio, top_score-abs_delta).
-    thresh = max(top_score * min_score_ratio, top_score - min_score_abs_delta)
-    filtered = [r for r in raw if r["score"] >= thresh]
-
-    # If filtering is too aggressive, keep at least k by falling back
-    if len(filtered) < min(k, len(raw)):
-        filtered = raw[:max(k, min(10, len(raw)))]
-
-    # Optional lexical rerank/boost to downweight “semantically close but irrelevant” chunks
-    if lexical_rerank:
-        for r in filtered:
-            r["lexical"] = lexical_overlap_score(question, r["text"])
-            r["combined_score"] = r["score"] + lexical_boost * r["lexical"]
-        filtered.sort(key=lambda x: x["combined_score"], reverse=True)
-    else:
-        for r in filtered:
-            r["lexical"] = None
-            r["combined_score"] = r["score"]
-
-    # Take top-k after rerank/filter
-    picked = filtered[:k]
-
-    results = []
-    for rank, r in enumerate(picked, start=1):
-        results.append({
-            "rank": rank,
-            "score": float(r["score"]),
-            "combined_score": float(r["combined_score"]),
-            "lexical": None if r["lexical"] is None else float(r["lexical"]),
-            "row_id": int(r["row_id"]),
-            "chunk_id": r["chunk_id"],
-            "source_id": r["source_id"],
-            "section": r.get("section", ""),
-            "title": r.get("title", ""),
-            "text": r.get("text", ""),
-        })
 
     return {
         "question": question,

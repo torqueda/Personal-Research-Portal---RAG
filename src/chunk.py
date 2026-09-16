@@ -187,6 +187,64 @@ def sliding_chunks(section_text: str, chunk_size: int, overlap: int) -> List[Tup
     return chunks
 
 
+def chunk_document(
+    source_id: str,
+    text: str,
+    meta: Dict,
+    chunk_size_chars: int,
+    overlap_chars: int,
+    min_chunk_chars: int,
+    start_index: int = 0,
+    created_at: str = "",
+) -> Tuple[List[Dict], Dict[str, int]]:
+    """Split one document's cleaned text into section-aware chunks.
+
+    Chunk IDs continue the global numbering from start_index. meta supplies title, year,
+    type, and link_or_doi. Returns the chunk rows and the per-document counts for the chunk log.
+    """
+    rows: List[Dict] = []
+    stats = {"sections_detected": 0, "sections_skipped": 0, "chunks_written": 0, "chunks_skipped_short": 0}
+    global_chunk_idx = start_index
+
+    for sec in split_into_sections(text):
+        sec_name = sec["section"]
+        if should_skip_section(sec_name):
+            stats["sections_skipped"] += 1
+            continue
+
+        sec_start_abs = int(sec["start_char"])
+        sec_text = sec["text"]
+        stats["sections_detected"] += 1
+
+        for rel_start, rel_end, chunk_text in sliding_chunks(sec_text, chunk_size_chars, overlap_chars):
+            if len(chunk_text) < min_chunk_chars:
+                stats["chunks_skipped_short"] += 1
+                continue
+
+            rows.append({
+                "chunk_id": f"{source_id}::c{global_chunk_idx:05d}",
+                "source_id": source_id,
+                "section": sec_name,
+                "chunk_index_global": global_chunk_idx,
+                "text": chunk_text,
+                "char_start": sec_start_abs + rel_start,
+                "char_end": sec_start_abs + rel_end,
+                "num_chars": len(chunk_text),
+                "approx_tokens": max(1, len(chunk_text) // 4),
+                "chunk_size_chars": chunk_size_chars,
+                "overlap_chars": overlap_chars,
+                "created_at": created_at,
+                "title": meta.get("title", ""),
+                "year": meta.get("year", ""),
+                "type": meta.get("type", ""),
+                "link_or_doi": meta.get("link_or_doi", ""),
+            })
+            global_chunk_idx += 1
+            stats["chunks_written"] += 1
+
+    return rows, stats
+
+
 def write_jsonl(path: Path, rows: List[Dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
@@ -250,63 +308,25 @@ def main():
             })
             continue
 
-        sections = split_into_sections(text)
-
-        per_source_chunks = 0
-        per_source_sections = 0
-        per_source_sections_skipped = 0
-        per_source_chunks_skipped = 0
-
-        for sec in sections:
-            sec_name = sec["section"]
-            if should_skip_section(sec_name):
-                per_source_sections_skipped += 1
-                continue
-
-            sec_start_abs = int(sec["start_char"])
-            sec_text = sec["text"]
-            per_source_sections += 1
-
-            rel_chunks = sliding_chunks(sec_text, args.chunk_size_chars, args.overlap_chars)
-
-            for rel_start, rel_end, chunk_text in rel_chunks:
-                if len(chunk_text) < args.min_chunk_chars:
-                    per_source_chunks_skipped += 1
-                    continue
-
-                chunk_id = f"{source_id}::c{global_chunk_idx:05d}"
-                approx_tokens = max(1, len(chunk_text) // 4)
-
-                chunk_rows.append({
-                    "chunk_id": chunk_id,
-                    "source_id": source_id,
-                    "section": sec_name,
-                    "chunk_index_global": global_chunk_idx,
-                    "text": chunk_text,
-                    "char_start": sec_start_abs + rel_start,
-                    "char_end": sec_start_abs + rel_end,
-                    "num_chars": len(chunk_text),
-                    "approx_tokens": approx_tokens,
-                    "chunk_size_chars": args.chunk_size_chars,
-                    "overlap_chars": args.overlap_chars,
-                    "created_at": created_at,
-                    "title": row.get("title", ""),
-                    "year": row.get("year", ""),
-                    "type": row.get("type", ""),
-                    "link_or_doi": row.get("link_or_doi", ""),
-                })
-
-                global_chunk_idx += 1
-                per_source_chunks += 1
+        meta = {k: row.get(k, "") for k in ("title", "year", "type", "link_or_doi")}
+        doc_rows, stats = chunk_document(
+            source_id,
+            text,
+            meta,
+            args.chunk_size_chars,
+            args.overlap_chars,
+            args.min_chunk_chars,
+            start_index=global_chunk_idx,
+            created_at=created_at,
+        )
+        chunk_rows.extend(doc_rows)
+        global_chunk_idx += len(doc_rows)
 
         log_rows.append({
             "timestamp": created_at,
             "source_id": source_id,
             "status": "ok",
-            "sections_detected": per_source_sections,
-            "sections_skipped": per_source_sections_skipped,
-            "chunks_written": per_source_chunks,
-            "chunks_skipped_short": per_source_chunks_skipped,
+            **stats,
         })
 
     write_jsonl(out_path, chunk_rows)

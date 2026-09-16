@@ -27,13 +27,42 @@ endif
 
 K ?= 5
 
-.PHONY: help venv setup fetch ingest clean
+# Benchmark: make bench CONFIG=configs/v2.yaml SPLIT=dev [BENCH_ARGS="--limit 10 --retrieval-only"]
+# v2 is the tuned default; pass CONFIG=configs/baseline.yaml for the course pipeline.
+CONFIG ?= configs/v2.yaml
+SPLIT ?= dev
+GOLD ?= data/eval/gold_v2.jsonl
+BENCH_ARGS ?=
+# make bench-report RUNS="results/<run_a> results/<run_b>" (default: the most recent run)
+RUNS ?= $(shell ls -dt results/2*/ 2>$(NULLDEV) | head -1)
+# make bench-judge RUN=results/<run_id> (default: the most recent run); needs GEMINI_API_KEY
+RUN ?= $(shell ls -dt results/2*/ 2>$(NULLDEV) | head -1)
+JUDGE_CONFIG ?= configs/judge.yaml
+# make grading-sample RUNS="results/<run_a> results/<run_b>" [N=50], then grade on the portal and run make judge-agreement
+N ?= 50
+# make judge-agreement GRADES=data/eval/ai_grades.jsonl to score a review file other than your own hand grades
+GRADES ?= data/eval/hand_grades.jsonl
+# make ablations [SPLIT=dev]: the baseline plus every config in configs/ablations/, each judged; re-running resumes
+ABLATIONS ?= configs/baseline.yaml $(sort $(wildcard configs/ablations/*.yaml))
+
+.PHONY: help venv setup setup-dev fetch ingest corpus-qa test bench bench-judge bench-report bench-leaderboard bench-failures ablations grading-sample judge-agreement clean
 
 help:
 	@echo "make venv    - create virtual environment"
 	@echo "make setup   - install pinned dependencies"
+	@echo "make setup-dev - also install test dependencies"
 	@echo "make fetch   - download corpus PDFs and verify their sha256"
 	@echo "make ingest  - parse PDFs -> cleaned text + updated manifest"
+	@echo "make corpus-qa - check manifest + lock, ingestion QA report, near-duplicate chunks"
+	@echo "make test    - run the test suite"
+	@echo "make bench   - run a benchmark config over the gold set (CONFIG, SPLIT, GOLD, BENCH_ARGS)"
+	@echo "make bench-judge - grade a finished run with the LLM judge (RUN, JUDGE_CONFIG)"
+	@echo "make bench-report - compare benchmark runs (RUNS)"
+	@echo "make bench-leaderboard - one row per run in RUNS, with differences from the baseline run"
+	@echo "make bench-failures - give each failed question in RUNS a root cause (writes failures.jsonl)"
+	@echo "make ablations - run and judge the baseline and every Phase 5 ablation config (SPLIT); re-running resumes"
+	@echo "make grading-sample - add judged answers from RUNS to the hand-grading sample (N)"
+	@echo "make judge-agreement - compare grades in GRADES with the judge (agreement, Cohen's kappa, Scott's pi)"
 	@echo "make clean   - remove generated artifacts"
 
 venv:
@@ -43,11 +72,17 @@ venv:
 setup: venv
 	$(PIP) install -r requirements.txt
 
+setup-dev: setup
+	$(PIP) install -r requirements-dev.txt
+
+test:
+	$(PY) -m pytest -q
+
 fetch:
 	$(PY) scripts/fetch_corpus.py --lock $(CORPUS_LOCK)
 
 ingest:
-	$(PY) -m src.ingest --manifest $(MANIFEST) --raw_dir $(RAW_DIR) --out_dir $(PROCESSED_DIR) --log_dir $(LOG_DIR)
+	$(PY) -m src.ingest --manifest $(MANIFEST) --raw_dir $(RAW_DIR) --out_dir $(PROCESSED_DIR) --log_dir $(LOG_DIR) --lock $(CORPUS_LOCK)
 
 clean:
 	rm -rf $(PROCESSED_DIR) $(LOG_DIR)
@@ -60,11 +95,41 @@ index:
 	mkdir -p $(INDEX_DIR)
 	$(PY) -m src.index --chunks data/chunks/chunks.jsonl --index_dir $(INDEX_DIR) --log_dir $(LOG_DIR) --use_cosine
 
+# Run after fetch ingest chunk index; see docs/CORPUS_POLICY.md
+corpus-qa:
+	$(PY) scripts/check_corpus.py --manifest $(MANIFEST) --lock $(CORPUS_LOCK)
+	$(PY) scripts/ingest_report.py --manifest $(MANIFEST_ENRICHED) --chunks $(CHUNKS_PATH) --out data/manifest/ingest_report.csv
+	$(PY) scripts/near_duplicates.py --index_dir $(INDEX_DIR) --out data/manifest/near_duplicates.csv
+
 query:
 	$(PY) -m src.query --question "$(Q)" --k $(K) --index_dir $(INDEX_DIR) --chunks_path $(CHUNKS_PATH) --log_dir $(LOG_DIR) --local_model "$(OLLAMA_MODEL)" --manifest_path "$(MANIFEST_ENRICHED)"
 
 eval:
 	$(PY) -m src.eval --queries $(EVAL_QUERIES) --index_dir $(INDEX_DIR) --chunks_path $(CHUNKS_PATH) --log_dir $(LOG_DIR) --local_model "$(OLLAMA_MODEL)" --manifest_path "$(MANIFEST_ENRICHED)"
+
+bench:
+	$(PY) -m src.bench.run --config $(CONFIG) --gold $(GOLD) --split $(SPLIT) $(BENCH_ARGS)
+
+bench-judge:
+	$(PY) -m src.bench.judge $(RUN) --judge-config $(JUDGE_CONFIG)
+
+bench-report:
+	$(PY) -m src.bench.report $(RUNS)
+
+bench-leaderboard:
+	$(PY) -m src.bench.report --leaderboard $(RUNS)
+
+bench-failures:
+	$(PY) -m src.bench.failures $(RUNS)
+
+ablations:
+	$(PY) -m src.bench.sweep $(ABLATIONS) --split $(SPLIT) --judge
+
+grading-sample:
+	$(PY) -m src.bench.grading sample $(RUNS) --n $(N)
+
+judge-agreement:
+	$(PY) -m src.bench.grading agreement --grades $(GRADES) --out results/judge_agreement.json
 
 # Phase 3 UI
 streamlit:

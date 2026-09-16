@@ -20,3 +20,10 @@ data/manifest/manifest.enriched.jsonl
 # Local run logs and UI exports (the frozen course runs live in results/baseline_course/)
 logs/
 outputs/
+
+# Benchmark caches: indexes per (corpus, chunking, embedding) and generations per (model, prompt, options)
+cache/
+
+# Temporary files from atomic writes and interrupted judge runs
+*.tmp
+*.partial
