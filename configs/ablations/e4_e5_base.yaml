@@ -1,0 +1,9 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 4, embeddings: intfloat/e5-base-v2 with its query:/passage: prefixes"
+
+embedding:
+  model: intfloat/e5-base-v2
+  revision: f52bf8ec8c7124536f0efb74aca902b2995e5bcd
+  query_prefix: "query: "
+  passage_prefix: "passage: "

@@ -1,0 +1,14 @@
+# Phase 5 finalist candidate B: reranking instead of the lexical-boost change, since the cross-encoder reorders anyway.
+extends: baseline.yaml
+description: "Candidate B: abstention gate fix + MiniLM cross-encoder reranking + qwen2.5:7b-instruct"
+
+prompt:
+  variant: abstention_fix
+
+retrieval:
+  reranker: cross-encoder/ms-marco-MiniLM-L6-v2
+  reranker_revision: 233902d25c440f23af6f7d6e94d2946bac0bee0a
+  rerank_candidates: 20
+
+generation:
+  model: qwen2.5:7b-instruct

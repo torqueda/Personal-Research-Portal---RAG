@@ -1,0 +1,53 @@
+name: b1_k3
+description: 'Row 1, evidence budget: 3 chunks'
+corpus:
+  version: v2
+  manifest: data/manifest/Corpus.csv
+  lock: data/manifest/corpus.lock.csv
+  processed_dir: data/processed
+chunking:
+  strategy: section
+  size_chars: 3200
+  overlap_chars: 400
+  min_chars: 300
+embedding:
+  model: sentence-transformers/all-MiniLM-L6-v2
+  revision: c9745ed1d9f207416be6d2e6f8de32d1f16199bf
+  query_prefix: ''
+  passage_prefix: ''
+  batch_size: 64
+retrieval:
+  method: dense
+  k: 3
+  candidate_k: 40
+  score_filter: true
+  min_score_ratio: 0.9
+  min_score_abs_delta: 0.05
+  lexical_boost: 0.15
+  rrf_k: 60
+  reranker: null
+  reranker_revision: null
+  rerank_candidates: 20
+prompt:
+  variant: course
+  skip_sections:
+  - references
+  - introduction
+  - related work
+  - bibliography
+  - acknowledgements
+  - acknowledgments
+  - appendix
+  - supplementary material
+  - supplementary materials
+  max_evidence_chars: 1400
+  strict_retry: true
+generation:
+  provider: ollama
+  model: llama3.2:latest
+  base_url: http://localhost:11434
+  num_ctx: 4096
+  num_predict: 512
+  temperature: 0.2
+  seed: 7
+  timeout_s: 180

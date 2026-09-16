@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 7, prompt: one claim per sentence, each with its citation"
+
+prompt:
+  variant: one_citation_per_claim

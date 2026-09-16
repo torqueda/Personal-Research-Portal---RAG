@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 1, evidence budget: no prompt-time section filter (risk #5)"
+
+prompt:
+  skip_sections: []

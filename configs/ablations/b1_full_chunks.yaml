@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 1, evidence budget: whole chunks in the prompt instead of the first 1,400 characters (risk #1)"
+
+prompt:
+  max_evidence_chars: null

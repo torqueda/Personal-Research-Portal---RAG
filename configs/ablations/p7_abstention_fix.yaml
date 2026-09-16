@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 7, prompt: course contract with a trust gate that also recognizes numbered abstentions (risk #6)"
+
+prompt:
+  variant: abstention_fix

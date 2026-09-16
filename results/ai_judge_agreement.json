@@ -1,0 +1,109 @@
+{
+  "graded": 50,
+  "skipped": {},
+  "verdict": {
+    "n": 50,
+    "percent_agreement": 0.84,
+    "cohen_kappa": 0.7471554993678886,
+    "scott_pi": 0.746594868546088,
+    "judge": {
+      "correct": 22,
+      "incorrect": 20,
+      "partial": 8
+    },
+    "ai_reviewer": {
+      "correct": 19,
+      "incorrect": 21,
+      "partial": 10
+    }
+  },
+  "correct": {
+    "n": 50,
+    "percent_agreement": 0.9,
+    "cohen_kappa": 0.7940691927512357,
+    "scott_pi": 0.7933030177759405,
+    "judge": {
+      "False": 28,
+      "True": 22
+    },
+    "ai_reviewer": {
+      "False": 31,
+      "True": 19
+    }
+  },
+  "key_points": {
+    "n": 122,
+    "percent_agreement": 0.8852459016393442,
+    "cohen_kappa": 0.7679978266775332,
+    "scott_pi": 0.7674291938997821,
+    "judge": {
+      "False": 65,
+      "True": 57
+    },
+    "ai_reviewer": {
+      "False": 71,
+      "True": 51
+    }
+  },
+  "premise_addressed": {
+    "n": 9,
+    "percent_agreement": 0.7777777777777778,
+    "cohen_kappa": 0.5714285714285714,
+    "scott_pi": 0.55,
+    "judge": {
+      "False": 4,
+      "True": 5
+    },
+    "ai_reviewer": {
+      "False": 6,
+      "True": 3
+    }
+  },
+  "claim_labels": {
+    "n": 100,
+    "percent_agreement": 0.74,
+    "cohen_kappa": 0.5663052543786489,
+    "scott_pi": 0.5599559955995599,
+    "judge": {
+      "not_supported": 21,
+      "partially_supported": 9,
+      "supported": 66,
+      "uncited": 4
+    },
+    "ai_reviewer": {
+      "not_supported": 25,
+      "partially_supported": 16,
+      "supported": 50,
+      "uncited": 9
+    }
+  },
+  "claim_supported": {
+    "n": 100,
+    "percent_agreement": 0.82,
+    "cohen_kappa": 0.6399999999999999,
+    "scott_pi": 0.6305418719211823,
+    "judge": {
+      "False": 34,
+      "True": 66
+    },
+    "ai_reviewer": {
+      "False": 50,
+      "True": 50
+    }
+  },
+  "review_type": "AI-versus-AI agreement, not human validation",
+  "reviewer": "codex-ai-review",
+  "human_validation_complete": false,
+  "verdict_counts": {
+    "incorrect": 21,
+    "correct": 19,
+    "partial": 10
+  },
+  "claim_counts": {
+    "not_supported": 25,
+    "partially_supported": 16,
+    "supported": 50,
+    "uncited": 9
+  },
+  "sample_sha256": "4afcdc9e3a406f04b6f07fe5ba32ac584b6d5d5bfae57c167e039982b532316c"
+}

@@ -1,0 +1,19 @@
+# The tuned configuration, chosen on the dev split (see docs/BENCHMARK_REPORT.md).
+# Three changes from the baseline, each a dev winner:
+#   - prompt.variant abstention_fix: the trust gate recognizes refusals it used to miss (risk #6)
+#   - a MiniLM cross-encoder reranks the top 20 dense candidates: evidence recall 0.65 -> 0.76 on dev
+#   - qwen2.5:7b-instruct generates: higher claim support and no false abstentions on dev
+# Runner-up: candidate A (configs/v2a.yaml) dropped the lexical boost instead of reranking. Combining both is untested.
+extends: baseline.yaml
+description: "Tuned v2: abstention gate fix + MiniLM cross-encoder reranking + qwen2.5:7b-instruct"
+
+prompt:
+  variant: abstention_fix
+
+retrieval:
+  reranker: cross-encoder/ms-marco-MiniLM-L6-v2
+  reranker_revision: 233902d25c440f23af6f7d6e94d2946bac0bee0a
+  rerank_candidates: 20
+
+generation:
+  model: qwen2.5:7b-instruct

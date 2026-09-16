@@ -1,0 +1,42 @@
+{
+  "python": "3.12.12",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "machine": "arm64",
+  "ram_gb": 16.0,
+  "packages": {
+    "numpy": "2.0.2",
+    "faiss-cpu": "1.13.2",
+    "sentence-transformers": "5.2.2",
+    "transformers": "5.1.0",
+    "torch": "2.10.0",
+    "rank-bm25": "0.2.2",
+    "PyMuPDF": "1.24.7",
+    "PyYAML": "6.0.3",
+    "requests": "2.32.3"
+  },
+  "git": {
+    "commit": "01448fb4fcc9d3df94d8adbccdf09146f71bb891",
+    "dirty": true
+  },
+  "code_sha256": "dde834dc0e0268e9",
+  "embedding": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "c9745ed1d9f207416be6d2e6f8de32d1f16199bf"
+  },
+  "index": {
+    "key": "fc2fa5043e10fb77",
+    "num_chunks": 1765,
+    "dimension": 384,
+    "corpus": {
+      "version": "v2",
+      "documents": 64,
+      "manifest_sha256": "fee0fe9a504f983279972f7cbb9a6bdc5afb798a844b788baa1184bf2d48eb2a",
+      "text_sha256": "e3bd4026efd77957fc5cd9678f4fe77e9eb4d5eac73aa92c4e06d1e65b57555d"
+    }
+  },
+  "ollama": {
+    "version": "0.31.1",
+    "model": "llama3.2:latest",
+    "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72"
+  }
+}

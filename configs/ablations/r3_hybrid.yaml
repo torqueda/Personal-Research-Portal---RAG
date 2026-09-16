@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 3, retrieval: dense + BM25 by reciprocal rank fusion"
+
+retrieval:
+  method: hybrid

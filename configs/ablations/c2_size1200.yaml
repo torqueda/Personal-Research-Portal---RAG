@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 2, chunking: 1,200-character chunks, which fit entirely under the evidence limit"
+
+chunking:
+  size_chars: 1200

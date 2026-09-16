@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 2, chunking: 2,000-character chunks"
+
+chunking:
+  size_chars: 2000

@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 6, generator: llama3.1:8b"
+
+generation:
+  model: llama3.1:8b

@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 1, evidence budget: 8 chunks"
+
+retrieval:
+  k: 8

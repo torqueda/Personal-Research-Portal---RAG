@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 6, generator: qwen2.5:7b-instruct"
+
+generation:
+  model: qwen2.5:7b-instruct

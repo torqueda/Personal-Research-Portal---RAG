@@ -1,0 +1,813 @@
+{
+  "run_id": "20260915-221233_c2_size2000_dev",
+  "config": "c2_size2000",
+  "config_fingerprint": "16605ed7e4a6",
+  "retrieval_fingerprint": "0c59cfcae2cb",
+  "mode": "full",
+  "gold": {
+    "path": "data/eval/gold_v2.jsonl",
+    "sha256": "b797a0c572fbfdb6827c2102f39f669220ef5f1dca6be9da9a265840757e88bf",
+    "verified": true,
+    "split": "dev",
+    "ids": null,
+    "limit": null
+  },
+  "started_at": "2026-09-15T22:12:33.310600+00:00",
+  "finished_at": "2026-09-15T22:27:20.556845+00:00",
+  "wall_s": 887.2,
+  "index_key": "72cddfc79aaaccf0",
+  "counts": {
+    "questions": 31,
+    "errors": 0,
+    "by_type": {
+      "false_premise": 3,
+      "mechanism": 8,
+      "numeric": 2,
+      "single_fact": 9,
+      "synthesis": 5,
+      "unanswerable": 4
+    },
+    "abstain_reasons": {
+      "invalid_citations": 4
+    },
+    "verdicts": {
+      "correct": 15,
+      "incorrect": 8,
+      "abstained": 4,
+      "partial": 4
+    },
+    "claim_labels": {
+      "uncited": 2,
+      "supported": 36,
+      "not_supported": 1,
+      "partially_supported": 4
+    },
+    "judge_errors": 0,
+    "not_judged": 0
+  },
+  "metrics": {
+    "evidence_recall": {
+      "mean": 0.6296296296296297,
+      "ci_low": 0.4444444444444444,
+      "ci_high": 0.7962962962962963,
+      "n": 27
+    },
+    "hit": {
+      "mean": 0.6666666666666666,
+      "ci_low": 0.48148148148148145,
+      "ci_high": 0.8148148148148148,
+      "n": 27
+    },
+    "all_evidence": {
+      "mean": 0.5925925925925926,
+      "ci_low": 0.4074074074074074,
+      "ci_high": 0.7777777777777778,
+      "n": 27
+    },
+    "mrr": {
+      "mean": 0.47530864197530864,
+      "ci_low": 0.3117283950617284,
+      "ci_high": 0.632716049382716,
+      "n": 27
+    },
+    "source_recall": {
+      "mean": 0.9259259259259259,
+      "ci_low": 0.8333333333333334,
+      "ci_high": 1.0,
+      "n": 27
+    },
+    "evidence_indexed": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 27
+    },
+    "evidence_visible": {
+      "mean": 0.5925925925925926,
+      "ci_low": 0.4074074074074074,
+      "ci_high": 0.7592592592592593,
+      "n": 27
+    },
+    "correct_abstention": {
+      "mean": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "n": 4
+    },
+    "false_abstention": {
+      "mean": 0.14814814814814814,
+      "ci_low": 0.037037037037037035,
+      "ci_high": 0.2962962962962963,
+      "n": 27
+    },
+    "cites_gold_evidence": {
+      "mean": 0.5652173913043478,
+      "ci_low": 0.34782608695652173,
+      "ci_high": 0.782608695652174,
+      "n": 23
+    },
+    "citation_validity": {
+      "mean": 0.9161290322580645,
+      "ci_low": 0.8321774193548386,
+      "ci_high": 0.9838709677419355,
+      "n": 31
+    },
+    "retry_used": {
+      "mean": 0.1935483870967742,
+      "ci_low": 0.06451612903225806,
+      "ci_high": 0.3225806451612903,
+      "n": 31
+    },
+    "accuracy": {
+      "mean": 0.4074074074074074,
+      "ci_low": 0.2222222222222222,
+      "ci_high": 0.5925925925925926,
+      "n": 27
+    },
+    "accuracy_lenient": {
+      "mean": 0.5555555555555556,
+      "ci_low": 0.37037037037037035,
+      "ci_high": 0.7407407407407407,
+      "n": 27
+    },
+    "selective_accuracy": {
+      "mean": 0.4782608695652174,
+      "ci_low": 0.3032608695652175,
+      "ci_high": 0.6956521739130435,
+      "n": 23
+    },
+    "key_point_coverage": {
+      "mean": 0.5724637681159421,
+      "ci_low": 0.39855072463768115,
+      "ci_high": 0.7608695652173911,
+      "n": 23
+    },
+    "premise_addressed": {
+      "mean": 0.3333333333333333,
+      "ci_low": 0.0,
+      "ci_high": 1.0,
+      "n": 3
+    },
+    "unanswerable_handled": {
+      "mean": 1.0,
+      "ci_low": 1.0,
+      "ci_high": 1.0,
+      "n": 4
+    },
+    "supported_claims": {
+      "mean": 0.861111111111111,
+      "ci_low": 0.7301587301587302,
+      "ci_high": 0.9642857142857141,
+      "n": 21
+    },
+    "unsupported_claims": {
+      "mean": 0.015873015873015872,
+      "ci_low": 0.0,
+      "ci_high": 0.047619047619047616,
+      "n": 21
+    },
+    "uncited_claims": {
+      "mean": 0.01984126984126984,
+      "ci_low": 0.0,
+      "ci_high": 0.051587301587301584,
+      "n": 21
+    }
+  },
+  "by_type": {
+    "false_premise": {
+      "evidence_recall": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "hit": {
+        "mean": 0.6666666666666666,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "all_evidence": {
+        "mean": 0.3333333333333333,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "mrr": {
+        "mean": 0.6666666666666666,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "source_recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "evidence_indexed": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "evidence_visible": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "false_abstention": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 3
+      },
+      "cites_gold_evidence": {
+        "mean": 0.6666666666666666,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "citation_validity": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "retry_used": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 3
+      },
+      "accuracy": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 3
+      },
+      "accuracy_lenient": {
+        "mean": 0.3333333333333333,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "selective_accuracy": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 3
+      },
+      "key_point_coverage": {
+        "mean": 0.2222222222222222,
+        "ci_low": 0.0,
+        "ci_high": 0.3333333333333333,
+        "n": 3
+      },
+      "premise_addressed": {
+        "mean": 0.3333333333333333,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "supported_claims": {
+        "mean": 0.7777777777777778,
+        "ci_low": 0.3333333333333333,
+        "ci_high": 1.0,
+        "n": 3
+      },
+      "unsupported_claims": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 3
+      },
+      "uncited_claims": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 3
+      }
+    },
+    "mechanism": {
+      "evidence_recall": {
+        "mean": 0.75,
+        "ci_low": 0.5,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "hit": {
+        "mean": 0.75,
+        "ci_low": 0.5,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "all_evidence": {
+        "mean": 0.75,
+        "ci_low": 0.5,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "mrr": {
+        "mean": 0.46875,
+        "ci_low": 0.21875,
+        "ci_high": 0.71875,
+        "n": 8
+      },
+      "source_recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "evidence_indexed": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "evidence_visible": {
+        "mean": 0.625,
+        "ci_low": 0.25,
+        "ci_high": 0.875,
+        "n": 8
+      },
+      "false_abstention": {
+        "mean": 0.25,
+        "ci_low": 0.0,
+        "ci_high": 0.5,
+        "n": 8
+      },
+      "cites_gold_evidence": {
+        "mean": 0.5,
+        "ci_low": 0.16666666666666666,
+        "ci_high": 0.8333333333333334,
+        "n": 6
+      },
+      "citation_validity": {
+        "mean": 0.8125,
+        "ci_low": 0.5625,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "retry_used": {
+        "mean": 0.25,
+        "ci_low": 0.0,
+        "ci_high": 0.5,
+        "n": 8
+      },
+      "accuracy": {
+        "mean": 0.375,
+        "ci_low": 0.125,
+        "ci_high": 0.75,
+        "n": 8
+      },
+      "accuracy_lenient": {
+        "mean": 0.625,
+        "ci_low": 0.25,
+        "ci_high": 0.875,
+        "n": 8
+      },
+      "selective_accuracy": {
+        "mean": 0.5,
+        "ci_low": 0.16666666666666666,
+        "ci_high": 0.8333333333333334,
+        "n": 6
+      },
+      "key_point_coverage": {
+        "mean": 0.6944444444444443,
+        "ci_low": 0.3611111111111111,
+        "ci_high": 0.9444444444444445,
+        "n": 6
+      },
+      "supported_claims": {
+        "mean": 0.861111111111111,
+        "ci_low": 0.6944444444444443,
+        "ci_high": 1.0,
+        "n": 6
+      },
+      "unsupported_claims": {
+        "mean": 0.05555555555555555,
+        "ci_low": 0.0,
+        "ci_high": 0.16666666666666666,
+        "n": 6
+      },
+      "uncited_claims": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 6
+      }
+    },
+    "numeric": {
+      "evidence_recall": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "hit": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "all_evidence": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "mrr": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "source_recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "evidence_indexed": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "evidence_visible": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "false_abstention": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 2
+      },
+      "cites_gold_evidence": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "citation_validity": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "retry_used": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 2
+      },
+      "accuracy": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "accuracy_lenient": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "selective_accuracy": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "key_point_coverage": {
+        "mean": 0.5,
+        "ci_low": 0.0,
+        "ci_high": 1.0,
+        "n": 2
+      },
+      "supported_claims": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 1
+      },
+      "unsupported_claims": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 1
+      },
+      "uncited_claims": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 1
+      }
+    },
+    "single_fact": {
+      "evidence_recall": {
+        "mean": 0.8888888888888888,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "hit": {
+        "mean": 0.8888888888888888,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "all_evidence": {
+        "mean": 0.8888888888888888,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "mrr": {
+        "mean": 0.6388888888888888,
+        "ci_low": 0.3611111111111111,
+        "ci_high": 0.9166666666666666,
+        "n": 9
+      },
+      "source_recall": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "evidence_indexed": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "evidence_visible": {
+        "mean": 0.8888888888888888,
+        "ci_low": 0.6666666666666666,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "false_abstention": {
+        "mean": 0.1111111111111111,
+        "ci_low": 0.0,
+        "ci_high": 0.3333333333333333,
+        "n": 9
+      },
+      "cites_gold_evidence": {
+        "mean": 0.75,
+        "ci_low": 0.5,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "citation_validity": {
+        "mean": 0.9444444444444444,
+        "ci_low": 0.8333333333333334,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "retry_used": {
+        "mean": 0.2222222222222222,
+        "ci_low": 0.0,
+        "ci_high": 0.5555555555555556,
+        "n": 9
+      },
+      "accuracy": {
+        "mean": 0.7777777777777778,
+        "ci_low": 0.4444444444444444,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "accuracy_lenient": {
+        "mean": 0.7777777777777778,
+        "ci_low": 0.4444444444444444,
+        "ci_high": 1.0,
+        "n": 9
+      },
+      "selective_accuracy": {
+        "mean": 0.875,
+        "ci_low": 0.625,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "key_point_coverage": {
+        "mean": 0.875,
+        "ci_low": 0.625,
+        "ci_high": 1.0,
+        "n": 8
+      },
+      "supported_claims": {
+        "mean": 0.9761904761904763,
+        "ci_low": 0.9285714285714286,
+        "ci_high": 1.0,
+        "n": 7
+      },
+      "unsupported_claims": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 7
+      },
+      "uncited_claims": {
+        "mean": 0.023809523809523808,
+        "ci_low": 0.0,
+        "ci_high": 0.07142857142857142,
+        "n": 7
+      }
+    },
+    "synthesis": {
+      "evidence_recall": {
+        "mean": 0.1,
+        "ci_low": 0.0,
+        "ci_high": 0.3,
+        "n": 5
+      },
+      "hit": {
+        "mean": 0.2,
+        "ci_low": 0.0,
+        "ci_high": 0.6,
+        "n": 5
+      },
+      "all_evidence": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 5
+      },
+      "mrr": {
+        "mean": 0.06666666666666667,
+        "ci_low": 0.0,
+        "ci_high": 0.2,
+        "n": 5
+      },
+      "source_recall": {
+        "mean": 0.6,
+        "ci_low": 0.3,
+        "ci_high": 0.9,
+        "n": 5
+      },
+      "evidence_indexed": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 5
+      },
+      "evidence_visible": {
+        "mean": 0.1,
+        "ci_low": 0.0,
+        "ci_high": 0.3,
+        "n": 5
+      },
+      "false_abstention": {
+        "mean": 0.2,
+        "ci_low": 0.0,
+        "ci_high": 0.6,
+        "n": 5
+      },
+      "cites_gold_evidence": {
+        "mean": 0.25,
+        "ci_low": 0.0,
+        "ci_high": 0.75,
+        "n": 4
+      },
+      "citation_validity": {
+        "mean": 0.8800000000000001,
+        "ci_low": 0.6399999999999999,
+        "ci_high": 1.0,
+        "n": 5
+      },
+      "retry_used": {
+        "mean": 0.4,
+        "ci_low": 0.0,
+        "ci_high": 0.8,
+        "n": 5
+      },
+      "accuracy": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 5
+      },
+      "accuracy_lenient": {
+        "mean": 0.2,
+        "ci_low": 0.0,
+        "ci_high": 0.6,
+        "n": 5
+      },
+      "selective_accuracy": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 4
+      },
+      "key_point_coverage": {
+        "mean": 0.08333333333333333,
+        "ci_low": 0.0,
+        "ci_high": 0.25,
+        "n": 4
+      },
+      "supported_claims": {
+        "mean": 0.6875,
+        "ci_low": 0.25,
+        "ci_high": 1.0,
+        "n": 4
+      },
+      "unsupported_claims": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 4
+      },
+      "uncited_claims": {
+        "mean": 0.0625,
+        "ci_low": 0.0,
+        "ci_high": 0.1875,
+        "n": 4
+      }
+    },
+    "unanswerable": {
+      "correct_abstention": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 4
+      },
+      "citation_validity": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 4
+      },
+      "retry_used": {
+        "mean": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n": 4
+      },
+      "unanswerable_handled": {
+        "mean": 1.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0,
+        "n": 4
+      }
+    }
+  },
+  "efficiency": {
+    "retrieval_ms": {
+      "p50": 462.9,
+      "p95": 564.15,
+      "max": 578.7,
+      "n": 31
+    },
+    "generation_ms": {
+      "p50": 24050.0,
+      "p95": 53413.5,
+      "max": 76200,
+      "n": 31
+    },
+    "prompt_tokens": {
+      "p50": 1229.0,
+      "p95": 2028.0,
+      "max": 2247,
+      "n": 31
+    },
+    "answer_tokens": {
+      "p50": 93.0,
+      "p95": 370.5,
+      "max": 576,
+      "n": 31
+    },
+    "answers_truncated": 0,
+    "prompts_over_budget": 0,
+    "generation_calls": 37,
+    "generation_cache_hits": 0
+  },
+  "judge": {
+    "name": "gemini-3.5-flash-lite",
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "model_versions": [
+      "gemini-3.5-flash-lite"
+    ],
+    "prompt_version": "judge_v1",
+    "settings": {
+      "temperature": 1.0,
+      "thinking_level": "low",
+      "max_output_tokens": 8192,
+      "seed": 7
+    },
+    "gold_sha256": "b797a0c572fbfdb6827c2102f39f669220ef5f1dca6be9da9a265840757e88bf",
+    "judged_at": "2026-09-16T19:53:16.745412+00:00",
+    "partial": false,
+    "calls": 54,
+    "cache_hits": 54,
+    "spent_usd": 0.0,
+    "cost_uncached_usd": 0.02848,
+    "label_adjustments": 0
+  }
+}

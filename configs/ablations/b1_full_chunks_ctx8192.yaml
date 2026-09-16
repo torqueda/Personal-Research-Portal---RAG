@@ -1,0 +1,8 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 1, evidence budget: whole chunks with an 8,192-token context. num_ctx only matters once prompts outgrow 4,096 tokens, so it is tested with whole chunks"
+
+prompt:
+  max_evidence_chars: null
+generation:
+  num_ctx: 8192

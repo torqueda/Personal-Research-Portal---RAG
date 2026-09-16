@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 2, chunking: fixed windows that ignore section boundaries"
+
+chunking:
+  strategy: fixed

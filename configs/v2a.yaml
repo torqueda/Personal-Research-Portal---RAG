@@ -1,0 +1,12 @@
+# Phase 5 finalist candidate A: the dev wins that don't overlap with each other.
+extends: baseline.yaml
+description: "Candidate A: abstention gate fix + no lexical boost + qwen2.5:7b-instruct"
+
+prompt:
+  variant: abstention_fix
+
+retrieval:
+  lexical_boost: 0
+
+generation:
+  model: qwen2.5:7b-instruct

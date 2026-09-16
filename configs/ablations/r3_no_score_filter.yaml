@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 3, retrieval: no similarity-score filter on the 40 candidates"
+
+retrieval:
+  score_filter: false

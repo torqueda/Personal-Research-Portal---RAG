@@ -1,0 +1,6 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 3, retrieval: lexical boost 0.3"
+
+retrieval:
+  lexical_boost: 0.3

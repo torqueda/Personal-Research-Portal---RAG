@@ -1,0 +1,8 @@
+# Phase 5 ablation: changes one factor from configs/baseline.yaml.
+extends: ../baseline.yaml
+description: "Row 5, reranking: BAAI/bge-reranker-base over the top 20"
+
+retrieval:
+  reranker: BAAI/bge-reranker-base
+  reranker_revision: 2cfc18c9415c912f9d8155881c133215df768a70
+  rerank_candidates: 20
