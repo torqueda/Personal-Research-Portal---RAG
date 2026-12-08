@@ -82,3 +82,9 @@ which system wrote each answer, as well as the judge's labels.
 **Why.** The earlier review saw the judge's labels while confirming them, so it can't validate the judge. Hiding the
 system also removes the pull to grade v2 more kindly. Leaving out every earlier question, not just earlier answers,
 avoids answers whose labels Tomas may remember.
+
+**Result (2026-12-08).** Verdict κ = 0.64 against the judge (agreement 0.76), above the 0.6 bar, so judged accuracy is
+used for comparing configurations. The judge is more lenient: 11 of 12 verdict disagreements go its way, and it found
+24 of 50 correct against Tomas's 17. Claim labels reached only κ = 0.34, mostly because the judge carries a citation at
+the end of a passage back to earlier sentences, so claim support stays provisional. The second AI reviewer's κ on the
+same 50 is pending.

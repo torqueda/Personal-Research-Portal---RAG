@@ -1,6 +1,6 @@
 # How reliable is a local RAG assistant for reading research?
 
-**Status.** Judge-based numbers (accuracy, key points, claim support) are provisional until hand grading confirms the judge (section 3). The retrieval, abstention and citation-validity numbers don't depend on the judge.
+**Status.** A blind human grading of 50 new held-out answers agreed with the judge's verdicts at κ = 0.64, above the 0.6 bar, so judged accuracy and key-point coverage are used, knowing the judge is more lenient than the human. Its claim labels agreed at only κ = 0.34, so claim-support numbers stay provisional (section 3). The retrieval, abstention and citation-validity numbers don't depend on the judge.
 
 ## 1. The question
 
@@ -29,7 +29,9 @@ The original system reported zero invalid citations and 1.00 citation precision 
 
 Every mean carries a 95% bootstrap CI over questions, and configurations are compared on the same questions with a paired bootstrap and a sign-flip permutation test.
 
-**Validation status: cross-checked by a second model, not validated by a human.** The plan called for 50 blind hand grades. Part-way through them the author noticed a bias in his own earlier gold-set review — accepting or rejecting drafts partly by how close a category was to its quota — and judged the same bias likely to affect answer grading. A second model (GPT-6, as `codex-ai-review`) graded the 50-answer sample instead, blind to the judge's labels; its write-up is `docs/AI_ANSWER_REVIEW.md` and its grades are `data/eval/ai_grades.jsonl`, kept separate from `hand_grades.jsonl`.
+**Validation status (2026-12-08): verdicts validated by a blind human grading; claim labels not.** The first check, below, was by a second model; the blind human grading that followed is at the end of this section.
+
+**First check: a second model.** The plan called for 50 blind hand grades. Part-way through them the author noticed a bias in his own earlier gold-set review — accepting or rejecting drafts partly by how close a category was to its quota — and judged the same bias likely to affect answer grading. A second model (GPT-6, as `codex-ai-review`) graded the 50-answer sample instead, blind to the judge's labels; its write-up is `docs/AI_ANSWER_REVIEW.md` and its grades are `data/eval/ai_grades.jsonl`, kept separate from `hand_grades.jsonl`.
 
 | Measure | n | Agreement | Cohen's κ | Scott's π |
 |---|---:|---:|---:|---:|
@@ -43,6 +45,23 @@ Every mean carries a 95% bootstrap CI over questions, and configurations are com
 The review earned its keep by finding a real defect: the judge credited claims to chunk IDs that appeared only in an answer's trailing "Cited chunks" list, never inline. That affected 41 claims across 32 answers, concentrated in v2. Attribution now requires an inline citation, and every run was re-judged from cache. The table above is after that fix; the AI review's own table reports the pre-fix judge, where four-way claim agreement was κ = 0.57.
 
 The author then went through all 50 and agreed with every one, which is recorded as `confirmed_by` on each grade. Because those labels were visible during that pass, it is confirmation, not independent validation: agreement can come from anchoring on what is already on screen. Two models agreeing is weaker evidence than a human checking, and they can share blind spots. The judge still labels claims more generously than the reviewer (62 supported out of 100 against 50), which is exactly the direction that would flatter claim-support results. So judge-based numbers here are reported as provisional, and the retrieval, abstention and citation-validity numbers — which don't depend on the judge — carry the argument.
+
+**Second check: blind human grading.** To get a human anchor without the anchoring problem above, the author graded a fresh sample of 50 answers from the two held-out runs (25 baseline, 25 v2), drawn with `make grading-sample-blind` (seed 0). It leaves out all 35 questions in the earlier sample and never repeats a question. The Answer Grading page hid both the judge's labels and which system wrote each answer. Grades are in `data/eval/hand_grades.jsonl`; `results/judge_agreement_blind.json` has the full output.
+
+| Human vs. judge, blind | n | Agreement | Cohen's κ | Scott's π |
+|---|---:|---:|---:|---:|
+| Answer verdict | 50 | 0.76 | 0.64 | 0.63 |
+| Correct vs. other | 50 | 0.86 | 0.72 | 0.71 |
+| Key-point coverage | 124 | 0.85 | 0.71 | 0.70 |
+| Claim label (four-way) | 94 | 0.60 | 0.34 | 0.29 |
+| Supported vs. other | 94 | 0.70 | 0.42 | 0.38 |
+| Premise corrected | 7 | 0.71 | 0.36 | 0.30 |
+
+What this shows:
+- **Verdicts pass, with a lean.** κ = 0.64 clears the 0.6 bar fixed before grading. Of the 12 verdict disagreements, 11 have the judge more generous (6 answers the human called partial were judged correct, 4 incorrect ones partial). The judge found 24 of 50 correct; the human found 17. The lean is about the same for both systems (baseline 10 vs. 7 of 25, v2 14 vs. 10), so comparisons between configurations hold up better than absolute accuracy does.
+- **Claim labels fail, mostly over scope.** Of 38 claim disagreements, 29 are claims the human marked uncited while the judge attached a citation: when a citation closes a passage, the judge carries it back to earlier sentences, and the human did not. The rubric does not settle which reading is right. Of the other 9, 8 have the judge more generous. Either way, claim support stays provisional.
+- **Premise checks are too few** (7 false-premise answers) to say anything.
+- **Second AI reviewer.** The same 50 answers graded by a second model would show whether the human, the judge or both are the outlier; that κ is pending.
 
 ## 4. The baseline
 
@@ -150,7 +169,7 @@ Fixing retrieval moves failures downstream: with the right chunk in the prompt m
 - **Quote-based evidence labels.** A question counts as retrieved only when a chunk contains the gold quote, so an answer supported by a paraphrase elsewhere in the paper scores as a miss.
 - **One domain, one reader.** All questions were written and verified by a single person over papers on LLM evaluation and business analytics.
 - **Quota bias in the gold set.** Drafts were reviewed in order against per-type targets, and four unanswerable drafts were rejected with the reason that the category target was already met. Later drafts therefore faced a higher bar than earlier ones, independent of their quality. A future revision should review drafts in randomized order with the type quota hidden.
-- **The judge has no human anchor.** Its agreement is measured against another model (section 3), so a shared blind spot between the two would be invisible here.
+- **The judge's human anchor is one grader on 50 answers.** Verdict agreement (κ = 0.64) is measured against a single person, and the judge is more lenient than that person, so absolute judged accuracy is overstated. Claim labels did not reach agreement (κ = 0.34).
 
 ## 8. Reproducing
 

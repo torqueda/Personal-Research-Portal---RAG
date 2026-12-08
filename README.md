@@ -12,7 +12,9 @@ questions, then compared once with the course baseline on 94 held-out questions.
 
 **What proved it.** On those 94 held-out questions, mean reciprocal rank rose from 0.34 to 0.54 (p < 0.001) and the
 portal recognized 10 of 11 unanswerable questions, against 1 of 11 before. Judged accuracy rose from 0.33 to 0.46
-(p = 0.042), pending a blind human check of the judge. Full results below; the write-up is
+(p = 0.042). A blind human grading of 50 new answers agreed with the judge's verdicts at Cohen's κ = 0.64, but the
+judge is more lenient (24 answers correct against the human's 17), so judged accuracy runs high for both systems. Full
+results below; the write-up is
 [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md).
 
 **Run it.** `make demo` (needs Python 3.12 and [Ollama](https://ollama.com/download)) installs, downloads and
@@ -57,7 +59,16 @@ On 94 held-out questions, the tuned configuration (`configs/v2.yaml`) beats the 
 
 Synthesis questions gain most (1/15 → 5/15 correct), because reranking is what finally pulls evidence from several papers at once. False-premise questions don't move (3/9 either way): pushing back on a wrong premise is a generation behavior, not a retrieval one.
 
-**Caveats.** The judge was cross-checked by a second model on 50 sampled answers (Cohen's κ = 0.75 on verdicts, 0.66 on claim labels), which also caught a citation-attribution bug, now fixed. The author then reviewed all 50 and agreed with every one, but saw those labels while doing so, so this is confirmation rather than blind validation. Judge-based numbers (accuracy, key points, claim support) stay provisional. Twenty-one metrics were compared without a multiplicity correction, so borderline p-values deserve caution; the retrieval results are the robust ones. See [`docs/AI_ANSWER_REVIEW.md`](docs/AI_ANSWER_REVIEW.md).
+**Caveats.** The judge was checked twice. First, a second model graded 50 sampled answers (Cohen's κ = 0.75 on verdicts, 0.66 on claim labels) and caught a citation-attribution bug, now fixed. Second, the author blind-graded 50 new held-out answers, with the system and the judge's labels hidden ([`data/eval/hand_grades.jsonl`](data/eval/hand_grades.jsonl), [`results/judge_agreement_blind.json`](results/judge_agreement_blind.json)):
+
+| Human vs. judge, blind, n = 50 answers | Agreement | Cohen's κ |
+|---|---:|---:|
+| Verdict (correct / partial / incorrect) | 0.76 | 0.64 |
+| Correct vs. not | 0.86 | 0.72 |
+| Key-point coverage (124 points) | 0.85 | 0.71 |
+| Claim label, four-way (94 claims) | 0.60 | 0.34 |
+
+Verdicts clear the κ ≥ 0.6 bar set before grading, so judged accuracy and key-point coverage are usable for comparing configurations, with one correction in mind: every verdict disagreement but one has the judge more generous, so absolute accuracy is overstated (the human found 17 of 50 correct, the judge 24). Claim labels do not clear the bar, so claim-support numbers stay provisional (see [section 3 of the report](docs/BENCHMARK_REPORT.md)). The second AI reviewer's κ on the same 50 answers is pending. Twenty-one metrics were compared without a multiplicity correction, so borderline p-values deserve caution; the retrieval results are the robust ones. See [`docs/AI_ANSWER_REVIEW.md`](docs/AI_ANSWER_REVIEW.md).
 
 Details: [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md) · failures: [`docs/FAILURE_GALLERY.md`](docs/FAILURE_GALLERY.md) · harness: [`docs/BENCHMARK.md`](docs/BENCHMARK.md)
 
