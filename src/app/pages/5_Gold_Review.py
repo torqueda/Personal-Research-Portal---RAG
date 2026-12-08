@@ -12,6 +12,10 @@ from src.gold import TYPE_TARGETS, Corpus, best_match, check_item, normalize
 
 st.set_page_config(page_title="Gold Review", page_icon="✅", layout="wide")
 
+from src.app.utils import local_only  # noqa: E402
+
+local_only()
+
 st.title("✅ Gold Review")
 
 DRAFTS = Path(os.environ.get("GOLD_DRAFTS_PATH", "data/eval/gold_v2_drafts.jsonl"))

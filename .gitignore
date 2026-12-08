@@ -27,3 +27,6 @@ cache/
 # Temporary files from atomic writes and interrupted judge runs
 *.tmp
 *.partial
+
+# The public demo's manifest and index inputs (make demo-open-corpus)
+data/manifest/open/

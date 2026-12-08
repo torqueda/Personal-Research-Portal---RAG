@@ -19,6 +19,10 @@ from src.bench.report import load_run, paired_table
 
 st.set_page_config(page_title="Evaluation", page_icon="🧪", layout="wide")
 
+from src.app.utils import local_only  # noqa: E402
+
+local_only()
+
 st.title("🧪 Evaluation")
 
 RESULTS = Path(os.environ.get("BENCH_RESULTS_DIR", "results"))

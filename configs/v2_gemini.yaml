@@ -1,0 +1,11 @@
+# Tuned v2 with a Gemini model generating through the API instead of qwen2.5:7b-instruct through Ollama.
+# Everything else (retrieval, reranker, prompt, trust gate) is v2. Used by the hosted demo (configs/demo_open.yaml).
+# The generator must differ from the judge (configs/judge.yaml uses gemini-3.5-flash-lite); src.bench.run enforces it.
+# Both come from Google, so judge-based numbers for this config are checked against the blind human grades and the
+# second AI reviewer before being reported. Needs GEMINI_API_KEY.
+extends: v2.yaml
+description: "Tuned v2 with gemini-3.1-flash-lite generating through the Gemini API"
+
+generation:
+  provider: gemini
+  model: gemini-3.1-flash-lite

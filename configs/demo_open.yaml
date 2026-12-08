@@ -1,0 +1,10 @@
+# The public demo: tuned v2 with the Gemini generator (configs/v2_gemini.yaml), over the 27 openly licensed papers
+# only (CC BY 4.0 and CC0).
+# The demo's index holds chunk text, so it may only contain papers whose license allows redistribution.
+# Build the manifest with `python scripts/open_subset.py` (make demo-open-corpus does it all).
+# Not a benchmark config: the gold set's evidence spans all 64 papers.
+extends: v2_gemini.yaml
+description: "Public demo: tuned v2 with gemini-3.1-flash-lite, over the 27 openly licensed papers"
+
+corpus:
+  manifest: data/manifest/open/Corpus.csv

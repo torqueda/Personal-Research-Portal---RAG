@@ -7,7 +7,25 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Tuple
 
+import streamlit as st
+
 CITATION_RE = re.compile(r"\[(S\d{3}::c\d{5})\]")
+
+
+@st.cache_resource(show_spinner=False)
+def _load_pipeline(config_path: str):
+    from src.app.pipeline import Pipeline  # heavy: loads the index, embedder and reranker
+
+    return Pipeline(config_path)
+
+
+def get_pipeline(config_path: str | None = None):
+    """The portal's pipeline for a config (default PORTAL_CONFIG, else configs/v2.yaml), loaded once per server process."""
+    import os
+
+    from src.app.pipeline import DEFAULT_CONFIG
+
+    return _load_pipeline(config_path or os.environ.get("PORTAL_CONFIG", DEFAULT_CONFIG))
 
 
 def read_jsonl(path: Path) -> List[Dict[str, Any]]:
@@ -72,3 +90,12 @@ def render_thread_markdown(thread_id: str, items: List[Dict[str, Any]]) -> str:
         lines.append("\n---\n")
 
     return "\n".join(lines)
+
+
+def local_only() -> None:
+    """Stop a page that writes to the repository or needs Ollama when the portal runs as the public demo."""
+    import os
+
+    if os.environ.get("PORTAL_MODE", "local").strip().lower() == "hosted":
+        st.info("This page is only available when the portal runs locally (make demo).")
+        st.stop()

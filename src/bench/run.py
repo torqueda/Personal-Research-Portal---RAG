@@ -27,7 +27,7 @@ import yaml
 
 from src.bench.config import fingerprint, load_config
 from src.bench.corpus import SentenceTransformerEmbedder, load_or_build_index
-from src.bench.generation import OllamaClient
+from src.bench.generation import OllamaClient, make_generator
 from src.bench.mapping import MIN_RATIO, EvidenceMapper, evidence_rank, join_adjacent
 from src.bench.metrics import summarize
 from src.bench.prompts import VARIANTS, quotes_in
@@ -253,10 +253,17 @@ def main(argv: Optional[List[str]] = None) -> Path:
     client, ollama = None, None
     if not args.retrieval_only:
         g = cfg["generation"]
-        client = OllamaClient(g["model"], g["base_url"], g["num_ctx"], g["num_predict"], g["seed"], g["timeout_s"],
-                              cache_dir=Path(args.cache_dir) / "generations")
+        if g["provider"] == "gemini":
+            judge_model = (yaml.safe_load(Path("configs/judge.yaml").read_text(encoding="utf-8")) or {}).get("model")
+            if g["model"] == judge_model:
+                raise SystemExit(f"{g['model']} is also the judge (configs/judge.yaml); the generator must be a different model")
+        if g["provider"] == "ollama":
+            client = OllamaClient(g["model"], g["base_url"], g["num_ctx"], g["num_predict"], g["seed"], g["timeout_s"],
+                                  cache_dir=Path(args.cache_dir) / "generations")
+        else:
+            client = make_generator(g, cache_dir=Path(args.cache_dir) / "generations")
         try:
-            ollama = {"version": client.version(), "model": g["model"], "digest": client.model_digest()}
+            ollama = {"provider": g["provider"], "version": client.version(), "model": g["model"], "digest": client.model_digest()}
         except Exception as e:
             raise SystemExit(f"Ollama isn't usable at {g['base_url']} ({e}). Start it with `ollama serve`, or pass --retrieval-only.")
 

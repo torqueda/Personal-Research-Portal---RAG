@@ -45,9 +45,11 @@ GRADES ?= data/eval/hand_grades.jsonl
 # make ablations [SPLIT=dev]: the baseline plus every config in configs/ablations/, each judged; re-running resumes
 ABLATIONS ?= configs/baseline.yaml $(sort $(wildcard configs/ablations/*.yaml))
 
-.PHONY: help venv setup setup-dev fetch ingest corpus-qa test bench bench-judge bench-report bench-leaderboard bench-failures ablations grading-sample judge-agreement clean
+.PHONY: help demo demo-open-corpus portal-index portal-hosted streamlit venv setup setup-dev fetch ingest corpus-qa test bench bench-judge bench-report bench-leaderboard bench-failures ablations grading-sample judge-agreement clean
 
 help:
+	@echo "make demo    - one command: install, fetch and parse the corpus, pull the model, build the index, start the portal"
+	@echo "make portal-hosted - run the public-demo entry point locally (needs GEMINI_API_KEY and make demo-open-corpus)"
 	@echo "make venv    - create virtual environment"
 	@echo "make setup   - install pinned dependencies"
 	@echo "make setup-dev - also install test dependencies"
@@ -70,7 +72,7 @@ venv:
 	$(PIP) install --upgrade pip
 
 setup: venv
-	$(PIP) install -r requirements.txt
+	$(PIP) install -r requirements.txt -c constraints.txt
 
 setup-dev: setup
 	$(PIP) install -r requirements-dev.txt
@@ -128,9 +130,56 @@ ablations:
 grading-sample:
 	$(PY) -m src.bench.grading sample $(RUNS) --n $(N)
 
+# Blind human check of the judge: draw a fresh sample from the two held-out runs once, grade it on the portal with the
+# system hidden (make grading-blind), then report kappa against the judge and against the second AI reviewer
+BLIND_SAMPLE := data/eval/grading_sample_blind.jsonl
+TEST_RUNS := results/20260916-013820_baseline_test results/20260916-015943_v2_test
+
+grading-sample-blind:
+	$(PY) -m src.bench.grading blind-sample $(TEST_RUNS) --n $(N) --out $(BLIND_SAMPLE)
+
+grading-blind:
+	GRADING_SAMPLE_PATH=$(BLIND_SAMPLE) $(PY) -m streamlit run src/app/Home.py --server.port $(PORT) --server.headless true --browser.gatherUsageStats false
+
+judge-agreement-blind:
+	$(PY) -m src.bench.grading agreement --grades $(GRADES) --out results/judge_agreement_blind.json
+	$(PY) -m src.bench.grading agreement --grades $(GRADES) --against data/eval/ai_grades_blind.jsonl --out results/ai_reviewer_agreement_blind.json
+
 judge-agreement:
 	$(PY) -m src.bench.grading agreement --grades $(GRADES) --out results/judge_agreement.json
 
-# Phase 3 UI
+# ---------------------------------------------------------------- portal
+# make demo: the whole local portal from a fresh clone. Needs Python 3.12 and Ollama (https://ollama.com/download).
+# Re-running is cheap: existing PDFs, parsed text, models and the index are reused.
+DEMO_MODEL ?= qwen2.5:7b-instruct
+PORTAL_CONFIG ?= configs/v2.yaml
+PORT ?= 8501
+
+demo:
+	@test -x $(PY) || $(MAKE) setup
+	$(MAKE) fetch
+	@ls $(PROCESSED_DIR)/*.txt >$(NULLDEV) 2>&1 || $(MAKE) ingest
+	@command -v ollama >$(NULLDEV) || { echo "Ollama is not installed: get it from https://ollama.com/download, then re-run make demo"; exit 1; }
+	@curl -sf http://localhost:11434/api/version >$(NULLDEV) || { echo "starting ollama serve"; (ollama serve >$(NULLDEV) 2>&1 &); sleep 5; }
+	ollama pull $(DEMO_MODEL)
+	$(MAKE) portal-index
+	$(PY) -m streamlit run src/app/Home.py --server.port $(PORT) --server.headless true --browser.gatherUsageStats false
+
+# Build (or load) the portal's index and download its models, so the first question isn't slow
+portal-index:
+	$(PY) -m src.app.pipeline --config $(PORTAL_CONFIG)
+
+# The public demo's corpus: fetch, parse and index only the openly licensed papers (deploy/hf_space/Dockerfile runs this)
+demo-open-corpus:
+	$(PY) scripts/open_subset.py
+	$(PY) scripts/fetch_corpus.py --lock $(CORPUS_LOCK) --only $$($(PY) scripts/open_subset.py --ids)
+	$(PY) -m src.ingest --manifest data/manifest/open/Corpus.csv --raw_dir $(RAW_DIR) --out_dir $(PROCESSED_DIR) --log_dir $(LOG_DIR) --lock $(CORPUS_LOCK)
+	$(PY) -m src.app.pipeline --config configs/demo_open.yaml --mode hosted
+
+# The hosted entry point, run locally: GEMINI_API_KEY=... make portal-hosted
+portal-hosted:
+	PORTAL_MODE=hosted PORTAL_CONFIG=configs/demo_open.yaml $(PY) -m streamlit run src/app/hosted.py --server.port $(PORT) --server.headless true --browser.gatherUsageStats false
+
+# The full portal, without the setup steps of make demo
 streamlit:
 	$(PY) -m streamlit run src/app/Home.py > $(NULLDEV) 2>&1

@@ -12,6 +12,10 @@ from src.artifacts.evidence_table import (
 )
 
 st.set_page_config(page_title="Artifacts", page_icon="📄", layout="wide")
+
+from src.app.utils import local_only  # noqa: E402
+
+local_only()
 st.title("📄 Artifacts")
 
 log_dir = st.sidebar.text_input("Log dir", value="logs")

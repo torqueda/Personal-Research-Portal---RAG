@@ -4,178 +4,109 @@ from pathlib import Path
 
 import streamlit as st
 
-from src.query import run_query
-from src.app.utils import (
-    extract_citations,
-    group_query_logs_by_thread,
-    now_slug,
-    read_jsonl,
-    safe_thread_id,
-)
+from src.app.pipeline import DEFAULT_CONFIG, DailyLimitReached, portal_mode
+from src.app.utils import extract_citations, get_pipeline, group_query_logs_by_thread, now_slug, read_jsonl, safe_thread_id
 
 st.set_page_config(page_title="Ask", page_icon="💬", layout="wide")
-
-LOG_PATH_DEFAULT = Path("logs/query.jsonl")
-
 st.title("💬 Ask")
 
-# ----------------------------
-# Sidebar: corpus + model settings
-# ----------------------------
+MODE = portal_mode()
+CONFIGS = {"Tuned v2 (benchmarked default)": DEFAULT_CONFIG, "Course baseline (for comparison)": "configs/baseline.yaml"}
+
 with st.sidebar:
-    st.header("Settings")
-
-    index_dir = st.text_input("Index dir", value="data/index")
-    chunks_path = st.text_input("Chunks path", value="data/chunks/chunks.jsonl")
-    manifest_path = st.text_input("Manifest (enriched)", value="data/manifest/manifest.enriched.csv")
-    log_dir = st.text_input("Log dir", value="logs")
-
-    st.divider()
-
-    k = st.slider("Top-k", min_value=1, max_value=12, value=5, step=1)
-
-    st.divider()
-
-    st.subheader("Local generator (Ollama)")
-    local_model = st.text_input("Model", value="llama3.2")
-    ollama_base_url = st.text_input("Base URL", value="http://localhost:11434")
-    num_ctx = st.number_input("Context window (num_ctx)", min_value=1024, max_value=32768, value=4096, step=512)
-    temperature = st.slider("Temperature", min_value=0.0, max_value=1.0, value=0.2, step=0.05)
-    timeout_s = st.number_input("Timeout (seconds)", min_value=10, max_value=600, value=180, step=10)
-
-    st.divider()
-
-    # Thread selection (based on existing logs)
-    log_path = Path(log_dir) / "query.jsonl"
-    rows = read_jsonl(log_path) if log_path.exists() else []
-    by_thread = group_query_logs_by_thread(rows)
-    thread_ids = sorted(by_thread.keys())
-
-    thread_choice = st.selectbox(
-        "Thread",
-        options=["(new thread)"] + thread_ids,
-        index=0,
-        help="Threads are grouped by thread_id in logs/query.jsonl",
-    )
-
-    if thread_choice == "(new thread)":
-        thread_label = st.text_input("New thread label", value="my-research")
-        thread_id = f"{safe_thread_id(thread_label)}_{now_slug()}"
-        st.caption(f"Will use thread_id: `{thread_id}`")
+    st.header("Pipeline")
+    if MODE == "local":
+        config_label = st.radio("Configuration", list(CONFIGS), index=0)
+        config_path = CONFIGS[config_label]
     else:
-        thread_id = thread_choice
+        config_path = None  # hosted mode serves one fixed config (PORTAL_CONFIG)
 
-# ----------------------------
-# Main: question input + answer
-# ----------------------------
-question = st.text_area("Question", height=100, placeholder="Ask something grounded in the corpus…")
+with st.spinner("Loading the index and models (first load only)…"):
+    pipeline = get_pipeline(config_path)
+info = pipeline.describe()
 
+with st.sidebar:
+    st.caption(info["description"])
+    st.markdown(
+        f"- **Generator:** `{info['model']}` via {info['provider']}\n"
+        f"- **Retrieval:** top {info['k']}" + (f", reranked by `{info['reranker'].split('/')[-1]}`" if info["reranker"] else "") + "\n"
+        f"- **Corpus:** {info['documents']} papers, {info['chunks']:,} chunks"
+    )
+    if MODE == "hosted":
+        st.info("Public demo: the generator runs through an API, so questions leave this server. "
+                "Question text is not logged; only timing and outcome counts are.", icon="ℹ️")
+
+    thread_id = None
+    if MODE == "local":
+        st.divider()
+        log_path = Path("logs") / "query.jsonl"
+        by_thread = group_query_logs_by_thread(read_jsonl(log_path))
+        thread_choice = st.selectbox("Thread", options=["(new thread)"] + sorted(by_thread), index=0,
+                                     help="Threads are grouped by thread_id in logs/query.jsonl")
+        if thread_choice == "(new thread)":
+            thread_label = st.text_input("New thread label", value="my-research")
+            thread_id = f"{safe_thread_id(thread_label)}_{now_slug()}"
+            st.caption(f"Will use thread_id: `{thread_id}`")
+        else:
+            thread_id = thread_choice
+
+question = st.text_area("Question", height=100, placeholder="Ask something grounded in the corpus…", max_chars=1000)
 col_run, col_clear = st.columns([1, 1])
-
 with col_run:
     run_clicked = st.button("Run", type="primary", disabled=not bool(question.strip()))
-
 with col_clear:
     if st.button("Clear"):
         st.session_state.pop("last_result", None)
         st.rerun()
 
 if run_clicked:
-    with st.spinner("Retrieving evidence and generating answer…"):
-        out = run_query(
-            question=question.strip(),
-            k=int(k),
-            index_dir=index_dir,
-            chunks_path=chunks_path,
-            log_dir=log_dir,
-            manifest_path=manifest_path,
-            local_model=local_model,
-            ollama_base_url=ollama_base_url,
-            num_ctx=int(num_ctx),
-            temperature=float(temperature),
-            timeout_s=int(timeout_s),
-            thread_id=thread_id,
-        )
-    st.session_state["last_result"] = out
+    with st.spinner("Retrieving evidence and generating an answer…"):
+        try:
+            st.session_state["last_result"] = pipeline.ask(question.strip(), thread_id=thread_id)
+        except DailyLimitReached as e:
+            st.session_state.pop("last_result", None)
+            st.warning(str(e))
 
 out = st.session_state.get("last_result")
+if not out:
+    st.info("Enter a question and hit **Run**.")
+    st.stop()
 
-if out:
-    st.subheader("Answer")
-    st.markdown(out["answer"])
+usage = out["usage"]
+st.subheader("Answer")
+if usage.get("error"):
+    st.error(f"The generator failed ({usage['error']}); the portal abstains rather than answer without it.")
+st.markdown(out["answer"])
 
-    # ----------------------------
-    # Trust UX: suggest next retrieval steps when missing evidence
-    # ----------------------------
-    answer_text = (out.get("answer") or "").strip().lower()
-    evidence = out.get("evidence") or []
-    cited_now = extract_citations(out.get("answer", ""))
-
-    is_not_found = (
-        answer_text.startswith("not found in the corpus")
-        or answer_text.startswith("not found")
-        or (len(evidence) == 0 and len(cited_now) == 0)
+if usage["abstained"]:
+    reason = {"model": "the model said the evidence does not answer it",
+              "invalid_citations": "the model cited chunks it was not shown, so the trust gate blocked the answer",
+              "no_valid_citations": "the model answered without citing its evidence, so the trust gate blocked the answer"}
+    st.warning(f"Abstained: {reason.get(usage['abstain_reason'], usage['abstain_reason'])}.")
+    st.markdown(
+        "**Next steps**\n"
+        "- Rephrase with the paper's own terms (the **Search** page shows what retrieval finds).\n"
+        "- The corpus covers LLMs in business analytics (2023–2026); questions outside it should be refused."
     )
 
-    if is_not_found:
-        st.warning("This question didn't have enough support in the current corpus/index.")
-        st.markdown(
-            """
-            **Next retrieval steps**
-            - Try broader keywords (remove dates, specific names, or extra constraints).
-            - Increase **Top-k** (try 10-12) and rerun.
-            - Use the **Search** page to find the best terms (titles/sections) and then re-ask.
-            - If you believe the answer should exist, add more documents and re-run ingest → chunk → index.
-            """
-            )
+st.divider()
+c1, c2, c3, c4 = st.columns(4)
+draft = " in the draft" if usage["abstained"] else ""  # an abstained answer shows no citations; these count the model's draft
+c1.metric("Valid citations" + draft, len(out["valid_citations"]))
+c2.metric("Invalid citations" + draft, len(out["invalid_citations"]))
+c3.metric("Retrieval", f"{usage['retrieval_ms'] / 1000:.2f} s")
+c4.metric("Total", f"{usage['total_ms'] / 1000:.1f} s", help="cached answer" if usage["cache_hit"] else None)
+if usage["retry_used"]:
+    st.caption("The first draft failed the citation check; this answer comes from the strict retry.")
 
-        # Optional convenience: one-click rerun with higher Top-k
-        if int(k) < 12 and st.button("Rerun with Top-k = 12"):
-            with st.spinner("Retrying with higher Top-k…"):
-                out2 = run_query(
-                    question=question.strip(),
-                    k=12,
-                    index_dir=index_dir,
-                    chunks_path=chunks_path,
-                    log_dir=log_dir,
-                    manifest_path=manifest_path,
-                    local_model=local_model,
-                    ollama_base_url=ollama_base_url,
-                    num_ctx=int(num_ctx),
-                    temperature=float(temperature),
-                    timeout_s=int(timeout_s),
-                    thread_id=thread_id,
-                )
-            st.session_state["last_result"] = out2
-            st.rerun()
+st.subheader("Evidence shown to the model")
+cited_ids = set(extract_citations(out["answer"]))
+for ev in out["evidence"]:
+    score = ev.get("score")
+    header = f"{ev.get('chunk_id')} | score={score:.3f} | {ev.get('title', '')} — {ev.get('section', '')}" if isinstance(score, (int, float)) \
+        else f"{ev.get('chunk_id')} | {ev.get('title', '')} — {ev.get('section', '')}"
+    with st.expander(("✅ " if ev.get("chunk_id") in cited_ids else "") + header, expanded=False):
+        st.code(ev.get("text", ""), language="text")
 
-    st.divider()
-
-    cited = extract_citations(out.get("answer", ""))
-    valid = out.get("valid_citations") or []
-    invalid = out.get("invalid_citations") or []
-
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Citations", value=str(len(cited)))
-    c2.metric("Valid", value=str(len(valid)))
-    c3.metric("Invalid", value=str(len(invalid)))
-
-    if invalid:
-        st.warning(f"Invalid citations detected: {', '.join(invalid)}")
-
-    st.subheader("Retrieved evidence")
-    evidence = out.get("evidence") or []
-
-    for ev in evidence:
-        cid = ev.get("chunk_id")
-        title = ev.get("title", "")
-        section = ev.get("section", "")
-        score = ev.get("score")
-
-        header = f"{cid} | score={score:.3f} | {title} — {section}" if isinstance(score, (int, float)) else f"{cid} | {title} — {section}"
-        with st.expander(header, expanded=False):
-            st.code(ev.get("text", ""), language="text")
-
-    st.caption(f"Saved to logs with thread_id = `{out['log_entry'].get('thread_id')}`")
-else:
-    st.info("Enter a question and hit **Run**.")
+if MODE == "local":
+    st.caption(f"Saved to logs/query.jsonl with thread_id = `{out['log_entry'].get('thread_id')}`")

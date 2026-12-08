@@ -1,4 +1,6 @@
-# LLM judge for src/bench/judge.py. It must come from a different model family than the generators (llama, qwen).
+# LLM judge for src/bench/judge.py. It must come from a different model family than the benchmarked generators (llama,
+# qwen). configs/v2_gemini.yaml generates with another Gemini model (the runner refuses the judge model itself); judge
+# scores for that config are checked against blind human grades before being reported (DECISIONS.md).
 # Prices are USD per 1M tokens from https://ai.google.dev/gemini-api/docs/pricing (checked 2026-09-15); thinking tokens bill as output.
 # The API key is read from the environment variable named in api_key_env and is never written to disk.
 name: gemini-3.5-flash-lite

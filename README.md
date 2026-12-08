@@ -1,29 +1,41 @@
-# Personal Research Portal — Research-Grade RAG
+# Personal Research Portal: cited answers over research papers, with a benchmark that shows it works
 
-This repository implements a baseline Retrieval-Augmented Generation (RAG) pipeline over a local PDF corpus, with production-minded patterns for reproducibility, logging, traceable citations, and evaluation.
+**Problem.** An LLM asked about research papers will answer confidently whether or not the papers say so. This
+portal answers questions about 64 papers on LLMs in business analytics (arXiv and ACL, 2023–2026) only from
+retrieved evidence, cites the chunk behind each claim, and refuses ("Not found in the corpus.") when the model cites
+anything it wasn't shown, or nothing at all.
 
-The system ingests PDFs into cleaned text, chunks them, embeds and indexes chunks with FAISS, retrieves top-k evidence chunks for a query, and generates an answer using a local LLM via Ollama. Answers include inline chunk citations (for example, `[S001::c00002]`) and a deterministic `References` section built from the manifest.
+**Approach.** Retrieval over 1,903 chunks (MiniLM embeddings, FAISS), a MiniLM cross-encoder reranking the top 20,
+`qwen2.5:7b-instruct` generating locally through Ollama, and a trust gate that checks every citation against the
+evidence in the prompt. The configuration (`configs/v2.yaml`) was chosen from 25 one-change experiments on 31 tuning
+questions, then compared once with the course baseline on 94 held-out questions.
+
+**What proved it.** On those 94 held-out questions, mean reciprocal rank rose from 0.34 to 0.54 (p < 0.001) and the
+portal recognized 10 of 11 unanswerable questions, against 1 of 11 before. Judged accuracy rose from 0.33 to 0.46
+(p = 0.042), pending a blind human check of the judge. Full results below; the write-up is
+[`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md).
+
+**Run it.** `make demo` (needs Python 3.12 and [Ollama](https://ollama.com/download)) installs, downloads and
+verifies the papers, pulls the model, builds the index and opens the portal. A hosted demo over the 27 openly
+licensed papers, with a Gemini model generating, is set up in [`deploy/`](deploy/README.md).
 
 ---
 
-## The Streamlit portal (what you can do)
+## The portal
 
-The UI is implemented in `src/app/`:
+The UI is in `src/app/`. Ask and Search run the same pipeline the benchmark measured (`src/app/pipeline.py`):
 
-- **Search** (`0_Search.py`): retrieval-only (FAISS top-k chunks)
-- **Ask** (`1_Ask.py`): retrieval + generation + citations + logging (threaded)
-- **Threads** (`2_Threads.py`): browse past runs by thread; export thread summaries
-- **Evaluation** (`3_Evaluation.py`): benchmark leaderboard, paired run comparisons, results by question type, failure causes, and per-question traces; the course's 20-query evaluation is on a second tab
-- **Artifacts** (`4_Artifacts.py`): generate and export an evidence table from a logged run
-- **Gold Review** (`5_Gold_Review.py`): verify drafted benchmark questions against their source PDF pages, then accept or reject them
-- **Answer Grading** (`6_Answer_Grading.py`): grade sampled benchmark answers without seeing the judge's labels, to measure judge agreement
+- **Ask**: a cited answer from tuned v2 (or the course baseline, to compare), with the evidence shown to the model, citation checks and timing; saved to a thread
+- **Search**: the chunks retrieval returns for a query, exactly as Ask sees them
+- **Threads**: past questions grouped by thread; export to Markdown
+- **Evaluation**: benchmark leaderboard, paired run comparisons, results by question type, failure causes and per-question traces; the course's 20-query evaluation is on a second tab
+- **Artifacts**: an evidence table from a logged run, exported as Markdown, CSV or PDF
+- **Gold Review**: verify drafted benchmark questions against their source PDF pages, then accept or reject them
+- **Answer Grading**: grade sampled benchmark answers without seeing the judge's labels (or, for a blind sample, which system wrote them)
+- **Status**: latency, abstention rate and citation-check failures for every question asked on Ask
 
-The portal reads/writes local files:
-- reads: `data/chunks/chunks.jsonl`, `data/index/*`, `data/manifest/manifest.enriched.csv`
-- writes: `logs/query.jsonl`, `logs/eval_summary.csv` (and related logs)
-- optional exports: `outputs/` (if you choose “Write …” in the UI)
-
-All of these files are generated locally and ignored by git.
+Every question asked on Ask is logged to `logs/usage/` (timing and outcome) and `logs/query.jsonl` (the full trace).
+These files are generated locally and ignored by git. What each record holds: [`deploy/README.md`](deploy/README.md#what-gets-logged).
 
 ---
 
@@ -51,60 +63,33 @@ Details: [`docs/BENCHMARK_REPORT.md`](docs/BENCHMARK_REPORT.md) · failures: [`d
 
 ---
 
-## Quickstart (fastest way to launch the UI)
+## Quickstart
 
-### Preconditions (first time only)
-1) Create the Python venv + install deps:
-```bash
-make setup
-```
-
-2) Install Ollama and pull the model:
+One command, from a fresh clone (needs Python 3.12 and [Ollama](https://ollama.com/download)):
 
 ```bash
-ollama pull llama3.2
+make demo
 ```
 
-3) Download the corpus PDFs and build the local index (required before asking questions in the UI):
+It creates `.venv` with the pinned requirements, downloads the PDFs and checks each against its sha256 in
+`data/manifest/corpus.lock.csv`, parses them, starts Ollama if needed, pulls `qwen2.5:7b-instruct`, builds the
+index and opens the portal at http://localhost:8501. Re-running reuses everything already downloaded or built.
+The PDFs are not committed: `make fetch` downloads them from arXiv and the publishers.
 
-```bash
-make fetch ingest chunk index
-```
-
-The PDFs are not committed: `make fetch` downloads them from arXiv and the publisher and checks each file's sha256 against `data/manifest/corpus.lock.csv`.
-
-4) Launch the portal
-
-```bash
-make streamlit
-```
-
-Then open the local Streamlit URL printed in your terminal.
-
-If Streamlit asks for an onboarding email the first time you run it, you can just press Enter (blank) and continue.
-
-## Typical UI workflow (what to click)
-
-* Search: try keywords / phrases, verify retrieval quality and relevant sources.
-
-* Ask: ask a question; the system retrieves top-k evidence and generates a cited answer.
-
-* Threads: review saved runs grouped by thread_id; export the thread summary.
-
-* Artifacts: pick a run → generate an evidence table → export as Markdown/CSV/PDF.
-
-* Evaluation: run the evaluation set and inspect metrics + representative failures.
+The steps one at a time: `make setup`, `make fetch ingest`, `ollama pull qwen2.5:7b-instruct`, `make portal-index`,
+`make streamlit`. The course-era commands (`make chunk index query eval`) still work and still use the course
+pipeline with `llama3.2`; they are kept for comparison with `results/baseline_course/`.
 
 ---
 
 ## What this RAG does (pipeline behavior)
 
-Given a question, the pipeline:
+Given a question, the portal's v2 pipeline:
 
-1. Retrieves the top-k most similar chunks from the corpus (FAISS vector search over sentence-transformer embeddings).
-2. Generates an answer using a local model (`llama3.2`) constrained to the retrieved evidence snippets.
-3. Validates citations: if the model cites chunk IDs not in the retrieved set, the system refuses to answer rather than invent citations.
-4. Adds structured references: it appends a `References:` section containing the source metadata from the manifest for cited sources (references are constructed by the program, not generated by the model).
+1. Retrieves 20 candidate chunks by embedding similarity (FAISS over `all-MiniLM-L6-v2` embeddings, with a small lexical boost), then reranks them with the `ms-marco-MiniLM-L6-v2` cross-encoder and keeps the top 5.
+2. Generates an answer with `qwen2.5:7b-instruct` (Ollama), constrained to those chunks and asked to cite them as `[S001::c00002]`.
+3. Checks the citations: if the answer cites a chunk that wasn't in the prompt, or cites nothing, it retries once under stricter rules, and if that fails too the portal answers "Not found in the corpus." The same gate recognizes the model's own refusals.
+4. Appends a `References:` section built by the program from the manifest, not by the model.
 
 All runs are logged to `logs/` (queries, retrieved chunks, prompt IDs, outputs, and evaluation summaries).
 
@@ -154,7 +139,7 @@ Generated locally and ignored by git:
 * `outputs/` — exports written from the UI
 * `cache/` — benchmark index and generation caches (`make bench`)
 
-The PDFs and the text extracted from them are not committed because several licenses do not allow redistribution (five sources use arXiv's non-exclusive license). Each source's license is listed in `Corpus.csv`.
+The PDFs and the text extracted from them are not committed because several licenses do not allow redistribution (31 sources use arXiv's non-exclusive license). Each source's license is listed in `Corpus.csv`.
 
 ---
 
@@ -163,7 +148,8 @@ The PDFs and the text extracted from them are not committed because several lice
 * macOS (tested on Apple M1 Silicon)
 * Python 3.12
 * Ollama (for local generation)
-* A pulled Ollama model (default is `llama3.2`)
+* Pulled Ollama models: `qwen2.5:7b-instruct` for the portal (`make demo` pulls it); `llama3.2` for the course baseline and `make query` / `make eval`
+* About 6 GB free for the model, PDFs, Python packages and index
 
 ---
 
@@ -424,6 +410,8 @@ Trust gate:
 Common commands:
 
 ```bash
+make demo            # everything below, then start the portal (tuned v2)
+make portal-index    # build the portal's index and download its models
 make setup           # create .venv and install deps
 make fetch           # download corpus PDFs + verify sha256
 make ingest          # parse PDFs -> cleaned text + enriched manifest

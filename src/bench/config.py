@@ -71,7 +71,7 @@ CHOICES = {
     ("chunking", "strategy"): {"section", "fixed"},
     ("retrieval", "method"): {"dense", "bm25", "hybrid"},
     ("prompt", "variant"): {"course", "quote_then_answer", "one_citation_per_claim", "abstention_fix"},  # src/bench/prompts.py
-    ("generation", "provider"): {"ollama"},
+    ("generation", "provider"): {"ollama", "gemini"},  # src/bench/generation.py
 }
 
 

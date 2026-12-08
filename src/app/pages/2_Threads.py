@@ -8,6 +8,10 @@ from src.app.utils import group_query_logs_by_thread, now_slug, read_jsonl, rend
 
 st.set_page_config(page_title="Threads", page_icon="🧵", layout="wide")
 
+from src.app.utils import local_only  # noqa: E402
+
+local_only()
+
 st.title("🧵 Threads")
 
 log_dir = st.sidebar.text_input("Log dir", value="logs")

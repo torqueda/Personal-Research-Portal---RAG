@@ -11,6 +11,10 @@ from src.bench.judge import CLAIM_LABELS, VERDICTS, strip_cited_list
 
 st.set_page_config(page_title="Answer Grading", page_icon="🧑‍⚖️", layout="wide")
 
+from src.app.utils import local_only  # noqa: E402
+
+local_only()
+
 st.title("🧑‍⚖️ Answer Grading")
 
 SAMPLE = Path(os.environ.get("GRADING_SAMPLE_PATH", str(grading.SAMPLE_PATH)))
@@ -71,7 +75,12 @@ if not visible:
     st.success("Nothing to grade with this filter.")
     st.stop()
 
-labels = {f"{e['run_id']}::{e['id']}": f"{e['id']} · {e['type']} · {e['run_id']}" for e in visible}
+# A blind sample (make grading-sample-blind) hides which system wrote each answer, as well as the judge's labels
+blind = any(e.get("blind") for e in sample)
+labels = {f"{e['run_id']}::{e['id']}": (f"Answer {e['blind_n']:02d} · {e['id']} · {e['type']}" if blind else f"{e['id']} · {e['type']} · {e['run_id']}")
+          for e in visible}
+if blind:
+    st.info("Blind sample: the system that wrote each answer is hidden until grading is done.", icon="🙈")
 keys = list(labels)
 if st.session_state.get("grading_item") not in keys:
     st.session_state["grading_item"] = keys[0]
@@ -119,7 +128,7 @@ answer = strip_cited_list(rec["generation"]["answer_text"])
 if existing and existing.get("answer_sha8") != grading.sha8(answer):
     st.warning("This answer changed since it was graded.")
 
-st.caption(f"{item['type']} · {item.get('difficulty', '?')} · run {entry['run_id']}")
+st.caption(f"{item['type']} · {item.get('difficulty', '?')}" + ("" if blind else f" · run {entry['run_id']}"))
 st.subheader("Question")
 st.write(item["question"])
 
