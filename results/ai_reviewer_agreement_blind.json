@@ -1,0 +1,102 @@
+{
+  "graded": 50,
+  "skipped": {},
+  "verdict": {
+    "n": 50,
+    "percent_agreement": 0.88,
+    "cohen_kappa": 0.8196031268791341,
+    "scott_pi": 0.8192226574269359,
+    "human": {
+      "correct": 17,
+      "incorrect": 16,
+      "partial": 17
+    },
+    "judge": {
+      "correct": 18,
+      "incorrect": 13,
+      "partial": 19
+    }
+  },
+  "correct": {
+    "n": 50,
+    "percent_agreement": 0.98,
+    "cohen_kappa": 0.9560632688927944,
+    "scott_pi": 0.956043956043956,
+    "human": {
+      "False": 33,
+      "True": 17
+    },
+    "judge": {
+      "False": 32,
+      "True": 18
+    }
+  },
+  "key_points": {
+    "n": 124,
+    "percent_agreement": 0.9435483870967742,
+    "cohen_kappa": 0.886920270974466,
+    "scott_pi": 0.8867358256671235,
+    "human": {
+      "False": 61,
+      "True": 63
+    },
+    "judge": {
+      "False": 56,
+      "True": 68
+    }
+  },
+  "premise_addressed": {
+    "n": 7,
+    "percent_agreement": 1.0,
+    "cohen_kappa": 1.0,
+    "scott_pi": 1.0,
+    "human": {
+      "False": 3,
+      "True": 4
+    },
+    "judge": {
+      "False": 3,
+      "True": 4
+    }
+  },
+  "claim_labels": {
+    "n": 94,
+    "percent_agreement": 0.9148936170212766,
+    "cohen_kappa": 0.8677918424753869,
+    "scott_pi": 0.867652235128476,
+    "human": {
+      "not_supported": 8,
+      "partially_supported": 8,
+      "supported": 44,
+      "uncited": 34
+    },
+    "judge": {
+      "not_supported": 6,
+      "partially_supported": 12,
+      "supported": 42,
+      "uncited": 34
+    }
+  },
+  "claim_supported": {
+    "n": 94,
+    "percent_agreement": 0.9361702127659575,
+    "cohen_kappa": 0.8714676390154968,
+    "scott_pi": 0.8714090287277703,
+    "human": {
+      "False": 50,
+      "True": 44
+    },
+    "judge": {
+      "False": 52,
+      "True": 42
+    }
+  },
+  "against": "data/eval/ai_grades_blind.jsonl",
+  "grades_path": "data/eval/hand_grades.jsonl",
+  "graders": {
+    "tomas": 50
+  },
+  "reviewer_types": {
+    "human": 50
+  }
+}

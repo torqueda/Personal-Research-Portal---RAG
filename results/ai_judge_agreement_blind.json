@@ -1,0 +1,101 @@
+{
+  "graded": 50,
+  "skipped": {},
+  "verdict": {
+    "n": 50,
+    "percent_agreement": 0.78,
+    "cohen_kappa": 0.6658566221142164,
+    "scott_pi": 0.6626801594602882,
+    "human": {
+      "correct": 18,
+      "incorrect": 13,
+      "partial": 19
+    },
+    "judge": {
+      "correct": 24,
+      "incorrect": 12,
+      "partial": 14
+    }
+  },
+  "correct": {
+    "n": 50,
+    "percent_agreement": 0.88,
+    "cohen_kappa": 0.7572815533980582,
+    "scott_pi": 0.7536945812807883,
+    "human": {
+      "False": 32,
+      "True": 18
+    },
+    "judge": {
+      "False": 26,
+      "True": 24
+    }
+  },
+  "key_points": {
+    "n": 124,
+    "percent_agreement": 0.8790322580645161,
+    "cohen_kappa": 0.7514698022447889,
+    "scott_pi": 0.7494443321883208,
+    "human": {
+      "False": 56,
+      "True": 68
+    },
+    "judge": {
+      "False": 45,
+      "True": 79
+    }
+  },
+  "premise_addressed": {
+    "n": 7,
+    "percent_agreement": 0.7142857142857143,
+    "cohen_kappa": 0.36363636363636376,
+    "scott_pi": 0.30000000000000004,
+    "human": {
+      "False": 3,
+      "True": 4
+    },
+    "judge": {
+      "False": 1,
+      "True": 6
+    }
+  },
+  "claim_labels": {
+    "n": 94,
+    "percent_agreement": 0.574468085106383,
+    "cohen_kappa": 0.3256814921090388,
+    "scott_pi": 0.2696902010294262,
+    "human": {
+      "not_supported": 6,
+      "partially_supported": 12,
+      "supported": 42,
+      "uncited": 34
+    },
+    "judge": {
+      "not_supported": 13,
+      "partially_supported": 6,
+      "supported": 70,
+      "uncited": 5
+    }
+  },
+  "claim_supported": {
+    "n": 94,
+    "percent_agreement": 0.7021276595744681,
+    "cohen_kappa": 0.4337349397590361,
+    "scott_pi": 0.38157894736842113,
+    "human": {
+      "False": 52,
+      "True": 42
+    },
+    "judge": {
+      "False": 24,
+      "True": 70
+    }
+  },
+  "grades_path": "data/eval/ai_grades_blind.jsonl",
+  "graders": {
+    "claude-ai-review": 50
+  },
+  "reviewer_types": {
+    "ai": 50
+  }
+}
