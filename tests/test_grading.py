@@ -145,3 +145,32 @@ def test_grading_page_navigation_arrows(run_dir, tmp_path, monkeypatch):
 def test_grading_page_without_a_sample(tmp_path, monkeypatch):
     at, _ = start_page(tmp_path, monkeypatch, [])
     assert any("No sampled answers" in el.value for el in at.info)
+
+
+def test_blind_sample_leaves_out_seen_questions_and_never_repeats_a_question():
+    runs = [fake_run("base_test", ["numeric"] * 5 + ["synthesis"] * 3), fake_run("v2_test", ["numeric"] * 5 + ["synthesis"] * 3)]
+    seen = [{"run_id": "old", "id": "G001"}, {"run_id": "old", "id": "G006"}]
+    rows = grading.blind_sample(runs, 50, seed=3, seen=seen)
+    ids = [r["id"] for r in rows]
+    assert len(ids) == len(set(ids)) == 6  # 8 questions, 2 seen; each question once, from either run
+    assert not {"G001", "G006"} & set(ids)
+    assert {r["run_id"] for r in rows} == {"base_test", "v2_test"}
+    assert all(r["blind"] for r in rows) and sorted(r["blind_n"] for r in rows) == list(range(1, 7))
+    assert grading.blind_sample(runs, 50, seed=3, seen=seen) == rows
+
+
+def test_agreement_between_two_reviewers():
+    mine = [grade("r", "G001", "correct"), grade("r", "G002", "incorrect"), grade("r", "G003", "partial"), grade("r", "G009", "correct")]
+    theirs = [grade("r", "G001", "correct"), grade("r", "G002", "partial"), grade("r", "G003", "partial", answer_sha8="zzzz")]
+    result = grading.agreement_between(mine, theirs)
+    assert result["verdict"]["n"] == 2 and result["verdict"]["percent_agreement"] == 0.5
+    assert result["skipped"] == {"not_in_other": 1, "answer_changed": 1}
+
+
+def test_grading_page_hides_the_system_in_a_blind_sample(run_dir, tmp_path, monkeypatch):
+    judge.main([str(run_dir), "--judge-config", str(tmp_path / "judge.yaml")], client=FakeJudge())
+    rows = grading.blind_sample([grading.load_run_for_grading(run_dir)], 5)
+    assert [r["id"] for r in rows] == ["G001"]
+    at, _ = start_page(tmp_path, monkeypatch, rows)
+    shown = " ".join(str(e.value) for e in [*at.caption, *at.markdown]) + " ".join(o for sb in at.selectbox for o in sb.options)
+    assert "Answer 01" in shown and "run run" not in shown and "· run" not in shown

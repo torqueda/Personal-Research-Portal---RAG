@@ -107,6 +107,89 @@ def sample_for_grading(runs: Sequence[Dict[str, Any]], n: int, seed: int = 0, ex
     return list(existing) + picked
 
 
+def blind_sample(runs: Sequence[Dict[str, Any]], n: int, seed: int = 0, seen: Sequence[Dict[str, Any]] = ()) -> List[Dict[str, Any]]:
+    """A fresh sample for blind grading: no question that appears in `seen` (any earlier sample), in shuffled order.
+
+    Each entry is marked blind and numbered, so the Answer Grading page can hide which run (system) wrote it.
+    Excluding whole questions, not just (run, question) pairs, keeps answers out whose judge labels the grader may
+    remember from reviewing another system's answer to the same question.
+    """
+    used = {e["id"] for e in seen}  # also grows as questions are picked: no question appears twice in the sample
+    rng = random.Random(seed)
+    pools = []
+    for run in runs:
+        by_type: Dict[str, List[str]] = defaultdict(list)
+        for qid in gradable(run):
+            if qid not in used:
+                by_type[run["records"][qid]["type"]].append(qid)
+        for qids in by_type.values():
+            rng.shuffle(qids)
+        pools.append((run, by_type))
+
+    # take turns across runs; within a run, the question type least represented so far
+    picked: List[Dict[str, Any]] = []
+    counts: Counter = Counter()
+    while len(picked) < n:
+        progress = False
+        for run, by_type in pools:
+            if len(picked) >= n:
+                break
+            for qids in by_type.values():
+                qids[:] = [q for q in qids if q not in used]
+            types = [t for t, qids in by_type.items() if qids]
+            if not types:
+                continue
+            qtype = min(types, key=lambda t: (counts[t], t))
+            qid = by_type[qtype].pop()
+            used.add(qid)
+            counts[qtype] += 1
+            picked.append({"run_id": run["run_id"], "run_dir": str(run["dir"]), "id": qid, "type": qtype})
+            progress = True
+        if not progress:
+            break
+    random.Random(seed + 1).shuffle(picked)
+    return [{**e, "blind": True, "blind_n": i} for i, e in enumerate(picked, start=1)]
+
+
+def agreement_between(grades: Sequence[Dict[str, Any]], other: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """Agreement of two reviewers (e.g. Tomas and the second AI reviewer) on the answers both graded."""
+    theirs = {(g["run_id"], g["id"]): g for g in other}
+    pairs: Dict[str, tuple] = {name: ([], []) for name in ("verdict", "correct", "key_points", "premise_addressed", "claim_labels", "claim_supported")}
+    skipped: Counter = Counter()
+
+    def add(name, a, b):
+        pairs[name][0].append(a)
+        pairs[name][1].append(b)
+
+    for g in grades:
+        o = theirs.get((g["run_id"], g["id"]))
+        if o is None:
+            skipped["not_in_other"] += 1
+            continue
+        if o.get("answer_sha8") != g.get("answer_sha8"):
+            skipped["answer_changed"] += 1
+            continue
+        add("verdict", g["verdict"], o["verdict"])
+        add("correct", g["verdict"] == "correct", o["verdict"] == "correct")
+        if g.get("key_points") and o.get("key_points") and len(g["key_points"]) == len(o["key_points"]):
+            for a, b in zip(g["key_points"], o["key_points"]):
+                add("key_points", bool(a), bool(b))
+        if g.get("premise_addressed") is not None and o.get("premise_addressed") is not None:
+            add("premise_addressed", bool(g["premise_addressed"]), bool(o["premise_addressed"]))
+        if g.get("claim_labels") and o.get("claim_labels") and g.get("claims_sha8") == o.get("claims_sha8") \
+                and len(g["claim_labels"]) == len(o["claim_labels"]):
+            for a, b in zip(g["claim_labels"], o["claim_labels"]):
+                add("claim_labels", a, b)
+                add("claim_supported", a == "supported", b == "supported")
+
+    result: Dict[str, Any] = {"graded": len(grades), "skipped": dict(skipped)}
+    for name, (a, b) in pairs.items():
+        if a:
+            result[name] = {"n": len(a), "percent_agreement": percent_agreement(a, b), "cohen_kappa": cohen_kappa(a, b),
+                            "scott_pi": scott_pi(a, b), "human": labels_summary(a), "judge": labels_summary(b)}
+    return result
+
+
 def save_grade(path: Path, grade: Dict[str, Any]) -> None:
     rows = [g for g in read_jsonl(path) if (g["run_id"], g["id"]) != (grade["run_id"], grade["id"])] + [grade]
     write_jsonl(path, sorted(rows, key=lambda g: (g["run_id"], g["id"])))
@@ -189,7 +272,24 @@ def main(argv: Optional[List[str]] = None) -> Any:
     a = sub.add_parser("agreement", help="compare hand grades with the judge")
     a.add_argument("--grades", default=str(GRADES_PATH))
     a.add_argument("--out", default=None, help="also write the result as JSON")
+    a.add_argument("--against", default=None, help="compare with another reviewer's grades file instead of the judge")
+    b = sub.add_parser("blind-sample", help="a fresh sample for blind grading, excluding every question in earlier samples")
+    b.add_argument("runs", nargs="+")
+    b.add_argument("--n", type=int, default=50)
+    b.add_argument("--seed", type=int, default=0)
+    b.add_argument("--exclude", nargs="*", default=[str(SAMPLE_PATH)], help="earlier sample files whose questions to leave out")
+    b.add_argument("--out", default="data/eval/grading_sample_blind.jsonl")
     args = ap.parse_args(argv)
+
+    if args.command == "blind-sample":
+        if Path(args.out).exists():
+            raise SystemExit(f"{args.out} already exists; a blind sample is drawn once")
+        runs = [load_run_for_grading(Path(p)) for p in args.runs]
+        seen = [e for path in args.exclude for e in read_jsonl(Path(path))]
+        rows = blind_sample(runs, args.n, args.seed, seen)
+        write_jsonl(Path(args.out), rows)
+        print(f"wrote {args.out}: {len(rows)} answers, {Counter(r['type'] for r in rows)}, {len({e['id'] for e in seen})} earlier questions excluded")
+        return rows
 
     if args.command == "sample":
         runs = [load_run_for_grading(Path(p)) for p in args.runs]
@@ -205,11 +305,15 @@ def main(argv: Optional[List[str]] = None) -> Any:
     grades = read_jsonl(Path(args.grades))
     if not grades:
         raise SystemExit(f"no hand grades in {args.grades}; grade answers on the portal's Answer Grading page first")
-    runs = {}
-    for g in grades:
-        if g["run_id"] not in runs:
-            runs[g["run_id"]] = load_run_for_grading(Path(g["run_dir"]))
-    result = agreement(grades, runs)
+    if args.against:
+        result = agreement_between(grades, read_jsonl(Path(args.against)))
+        result["against"] = args.against
+    else:
+        runs = {}
+        for g in grades:
+            if g["run_id"] not in runs:
+                runs[g["run_id"]] = load_run_for_grading(Path(g["run_dir"]))
+        result = agreement(grades, runs)
     result["grades_path"] = args.grades
     result["graders"] = dict(Counter(g.get("grader", "unknown") for g in grades))
     result["reviewer_types"] = dict(Counter(g.get("reviewer_type", "human") for g in grades))
